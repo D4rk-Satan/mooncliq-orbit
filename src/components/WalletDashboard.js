@@ -72,24 +72,24 @@ export default function WalletDashboard() {
       const tokens = await getAuthToken();
       const idToken = tokens.idToken.toString();
       const payload = tokens.idToken.payload;
-      
+
       const userEmail = payload.email || '';
       const userName = payload.name || payload['custom:name'] || 'Mooncliq User';
-      
+
       const res = await fetch('/api/wallet/payment', {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${idToken}`
         },
         body: JSON.stringify({ amount: rechargeAmount })
       });
-      
+
       const orderData = await res.json();
       if (!res.ok) throw new Error(orderData.details || orderData.error || 'Unknown error');
 
       const options = {
-        key: 'rzp_test_TLcyKjhq5um2hn',
+        key: orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_TLcyKjhq5um2hn',
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'Mooncliq Orbit',
@@ -105,7 +105,7 @@ export default function WalletDashboard() {
       };
 
       const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', function (response){
+      rzp.on('payment.failed', function (response) {
         alert(response.error.description);
       });
       rzp.open();
@@ -119,7 +119,7 @@ export default function WalletDashboard() {
   return (
     <div style={{ padding: '3rem', minHeight: '100vh', background: theme.bgGradient, fontFamily: 'var(--font-inter)' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        
+
         {/* Header Section */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
           <div>
@@ -136,10 +136,10 @@ export default function WalletDashboard() {
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '2rem' }}>
-            
+
             {/* Left Column: Balance Card */}
             <div style={{ gridColumn: 'span 4' }}>
-              <div style={{ 
+              <div style={{
                 background: theme.glassBg,
                 backdropFilter: 'blur(16px)',
                 border: theme.glassBorder,
@@ -168,18 +168,18 @@ export default function WalletDashboard() {
                 )}
 
                 <div style={{ marginTop: 'auto' }}>
-                  <button 
+                  <button
                     onClick={() => setShowRechargeModal(true)}
-                    style={{ 
+                    style={{
                       width: '100%',
-                      background: theme.accentGradient, 
-                      color: 'white', 
-                      padding: '1.25rem', 
-                      borderRadius: '16px', 
-                      fontWeight: 600, 
+                      background: theme.accentGradient,
+                      color: 'white',
+                      padding: '1.25rem',
+                      borderRadius: '16px',
+                      fontWeight: 600,
                       fontSize: '1.125rem',
-                      border: 'none', 
-                      cursor: 'pointer', 
+                      border: 'none',
+                      cursor: 'pointer',
                       boxShadow: '0 10px 25px -5px rgba(99, 102, 241, 0.4)',
                       transition: 'all 0.3s ease'
                     }}
@@ -194,7 +194,7 @@ export default function WalletDashboard() {
 
             {/* Right Column: Transactions */}
             <div style={{ gridColumn: 'span 8' }}>
-              <div style={{ 
+              <div style={{
                 background: theme.glassBg,
                 backdropFilter: 'blur(16px)',
                 border: theme.glassBorder,
@@ -204,7 +204,7 @@ export default function WalletDashboard() {
                 height: '100%'
               }}>
                 <h3 style={{ fontSize: '1.5rem', fontWeight: 700, color: theme.textPrimary, margin: '0 0 2rem 0', fontFamily: 'var(--font-outfit)' }}>Transaction Ledger</h3>
-                
+
                 {transactions.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '3rem 0', color: theme.textSecondary }}>
                     <p>No transactions found.</p>
@@ -212,13 +212,13 @@ export default function WalletDashboard() {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     {transactions.map((tx) => (
-                      <div 
-                        key={tx.id} 
+                      <div
+                        key={tx.id}
                         onMouseEnter={() => setHoveredTx(tx.id)}
                         onMouseLeave={() => setHoveredTx(null)}
-                        style={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
                           justifyContent: 'space-between',
                           padding: '1.25rem',
                           background: hoveredTx === tx.id ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.4)',
@@ -229,8 +229,8 @@ export default function WalletDashboard() {
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                          <div style={{ 
-                            width: '48px', height: '48px', borderRadius: '12px', 
+                          <div style={{
+                            width: '48px', height: '48px', borderRadius: '12px',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             background: tx.type === 'CREDIT' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
                             color: tx.type === 'CREDIT' ? '#10b981' : '#ef4444'
@@ -244,7 +244,7 @@ export default function WalletDashboard() {
                           <div>
                             <p style={{ margin: '0 0 0.25rem 0', fontWeight: 600, color: theme.textPrimary }}>{tx.description}</p>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: theme.textSecondary, fontSize: '0.875rem' }}>
-                              <span>{new Date(tx.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' })}</span>
+                              <span>{new Date(tx.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                               {tx.referenceId && (
                                 <>
                                   <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: theme.textSecondary }}></span>
@@ -270,23 +270,23 @@ export default function WalletDashboard() {
       {/* Recharge Modal Overlay (Glassmorphic) */}
       {showRechargeModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div 
+          <div
             style={{ position: 'absolute', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)' }}
             onClick={() => !isProcessing && setShowRechargeModal(false)}
           ></div>
-          
-          <div style={{ 
-            position: 'relative', 
-            background: theme.glassBg, 
+
+          <div style={{
+            position: 'relative',
+            background: theme.glassBg,
             backdropFilter: 'blur(24px)',
-            border: theme.glassBorder, 
-            borderRadius: '24px', 
+            border: theme.glassBorder,
+            borderRadius: '24px',
             boxShadow: theme.glassShadow,
-            width: '100%', 
-            maxWidth: '450px', 
+            width: '100%',
+            maxWidth: '450px',
             padding: '2.5rem'
           }}>
-            
+
             <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
               <h3 style={{ fontSize: '1.75rem', fontWeight: 800, color: theme.textPrimary, margin: 0, fontFamily: 'var(--font-outfit)' }}>Add Funds</h3>
               <p style={{ color: theme.textSecondary, marginTop: '0.5rem', fontSize: '0.9rem' }}>Secure payment powered by Razorpay</p>
@@ -296,15 +296,15 @@ export default function WalletDashboard() {
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Amount (INR)</label>
               <div style={{ position: 'relative' }}>
                 <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: theme.textSecondary, fontSize: '1.25rem', fontWeight: 600 }}>₹</span>
-                <input 
-                  type="number" 
+                <input
+                  type="number"
                   value={rechargeAmount}
                   onChange={(e) => setRechargeAmount(e.target.value)}
-                  style={{ 
-                    width: '100%', padding: '1rem 1rem 1rem 2.5rem', 
-                    background: 'rgba(255,255,255,0.8)', 
-                    border: '2px solid rgba(99, 102, 241, 0.2)', 
-                    borderRadius: '16px', 
+                  style={{
+                    width: '100%', padding: '1rem 1rem 1rem 2.5rem',
+                    background: 'rgba(255,255,255,0.8)',
+                    border: '2px solid rgba(99, 102, 241, 0.2)',
+                    borderRadius: '16px',
                     fontSize: '1.5rem', fontWeight: 700, color: theme.textPrimary,
                     outline: 'none', transition: 'all 0.2s'
                   }}
@@ -317,10 +317,10 @@ export default function WalletDashboard() {
 
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem' }}>
               {[1000, 5000, 10000].map(amt => (
-                <button 
-                  key={amt} 
+                <button
+                  key={amt}
                   onClick={() => setRechargeAmount(amt)}
-                  style={{ 
+                  style={{
                     flex: 1, padding: '0.75rem 0', borderRadius: '12px', fontSize: '0.875rem', fontWeight: 600,
                     background: rechargeAmount == amt ? theme.accent : 'rgba(255,255,255,0.5)',
                     color: rechargeAmount == amt ? 'white' : theme.textSecondary,
@@ -334,18 +334,18 @@ export default function WalletDashboard() {
             </div>
 
             <div style={{ display: 'flex', gap: '1rem' }}>
-              <button 
-                onClick={() => setShowRechargeModal(false)} 
+              <button
+                onClick={() => setShowRechargeModal(false)}
                 disabled={isProcessing}
                 style={{ flex: 1, padding: '1rem', background: 'transparent', border: theme.glassBorder, borderRadius: '16px', fontWeight: 600, color: theme.textSecondary, cursor: isProcessing ? 'not-allowed' : 'pointer' }}
               >
                 Cancel
               </button>
-              <button 
-                onClick={handleRecharge} 
-                disabled={isProcessing} 
-                style={{ 
-                  flex: 1, padding: '1rem', background: theme.textPrimary, border: 'none', borderRadius: '16px', 
+              <button
+                onClick={handleRecharge}
+                disabled={isProcessing}
+                style={{
+                  flex: 1, padding: '1rem', background: theme.textPrimary, border: 'none', borderRadius: '16px',
                   fontWeight: 600, color: 'white', cursor: isProcessing ? 'not-allowed' : 'pointer',
                   opacity: isProcessing ? 0.7 : 1, boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)'
                 }}

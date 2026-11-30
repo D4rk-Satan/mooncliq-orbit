@@ -16,18 +16,24 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid recharge amount' }, { status: 400 });
     }
 
-    // Initialize Razorpay
-    const razorpay = new Razorpay({
-      key_id: 'rzp_test_TLcyKjhq5um2hn',
-      key_secret: 'S4BT9d3D554vrSMYmEzOhgU4',
-    });
+    // Initialize Razorpay securely from env
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
+    if (!keyId || !keySecret) {
+      return NextResponse.json({ error: 'Razorpay configuration missing on server' }, { status: 500 });
+    }
+
+    const razorpay = new Razorpay({
+      key_id: keyId,
+      key_secret: keySecret,
+    });
     // Create an order
     // amount in paise (rechargeAmount * 100)
     // receipt max length is 40 chars
     const shortOrgId = session.organizationId.substring(0, 8);
     const options = {
-      amount: Math.round(rechargeAmount * 100), 
+      amount: Math.round(rechargeAmount * 100),
       currency: 'INR',
       receipt: `rcpt_${shortOrgId}_${Date.now()}`,
       notes: {
@@ -37,15 +43,16 @@ export async function POST(request) {
 
     const order = await razorpay.orders.create(options);
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       orderId: order.id,
       amount: order.amount,
-      currency: order.currency
+      currency: order.currency,
+      keyId: keyId
     });
   } catch (error) {
     console.error('Razorpay order creation error:', error);
-    return NextResponse.json({ 
+    return NextResponse.json({
       error: 'Failed to create payment order',
       details: error.message || error.description || String(error)
     }, { status: 500 });

@@ -69,16 +69,53 @@ export async function POST(request) {
             }
         }
 
-        // 3. User ki Personal Profile (Avatar, Nickname, Role) User table me update karna
+        // 3. User ki Personal Profile update, silent audit log aur clean records sync
+        const oldUser = await prisma.user.findUnique({
+            where: { id: session.id },
+            select: { nickname: true, email: true }
+        });
+
+        const oldNick = oldUser?.nickname;
+        const newNick = nickname ? nickname.trim().toLowerCase() : null;
+
         await prisma.user.update({
             where: { id: session.id },
             data: {
                 avatarUrl,
-                nickname: nickname ? nickname.trim() : null,
+                nickname: newNick,
                 role,
-                onboardingCompleted: true // Yahan hum true kar dete hain taki Modal dubara kabhi na khule!
+                onboardingCompleted: true
             }
         });
+
+        // ✅ Agar nickname change hua hai:
+        if (oldNick && newNick && oldNick !== newNick) {
+            // A. Purane records ka owner background me sync karo (UI par instant naya name dikhane ke liye)
+            const orgFilter = { organizationId: session.organizationId, owner: oldNick };
+            await Promise.all([
+                prisma.lead.updateMany({ where: orgFilter, data: { owner: newNick } }),
+                prisma.deal.updateMany({ where: orgFilter, data: { owner: newNick } }),
+                prisma.task.updateMany({ where: orgFilter, data: { owner: newNick } }),
+                prisma.customRecord.updateMany({ where: orgFilter, data: { owner: newNick } })
+            ]);
+
+            // B. Database mein ek single audit log save karo (Admin/Compliance ke liye, without spamming lead activities)
+            await prisma.auditLog.create({
+                data: {
+                    organizationId: session.organizationId,
+                    moduleType: 'User',
+                    recordId: session.id,
+                    userId: session.id,
+                    userEmail: oldUser?.email || session.email,
+                    actionType: 'USER_NICKNAME_UPDATED',
+                    details: {
+                        oldNickname: oldNick,
+                        newNickname: newNick,
+                        timestamp: new Date().toISOString()
+                    }
+                }
+            });
+        }
 
         // 4. Update Organization Details (Company Name from signup onboarding, GST, Logo, Industry, Team Size)
         const orgUpdate = {};

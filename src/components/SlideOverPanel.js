@@ -17,6 +17,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
   const [checklistState, setChecklistState] = useState({});
   const [tagBuilder, setTagBuilder] = useState({ isOpen: false });
   const [localTags, setLocalTags] = useState([]);
+  const [isHoveringMoreTags, setIsHoveringMoreTags] = useState(false);
   const [activeTab, setActiveTab] = useState('Details');
 
   // Paginated Activity Logs State (10 records per page, lazy-loaded on Activity Tab click)
@@ -47,9 +48,24 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
           const list = await res.json();
           const map = {};
           list.forEach(u => {
-            const nick = u.nickname || u.profile?.nickname || u.name || u.email?.split('@')[0] || u.email;
-            if (u.id) map[u.id] = nick;
-            if (u.email) map[u.email] = nick;
+            const latestNick = u.nickname || u.profile?.nickname || u.name || u.email?.split('@')[0] || u.email;
+            if (u.id) map[u.id] = latestNick;
+            if (u.email) {
+              map[u.email] = latestNick;
+              map[u.email.toLowerCase()] = latestNick;
+            }
+            if (u.name) {
+              map[u.name] = latestNick;
+              map[u.name.toLowerCase()] = latestNick;
+            }
+            if (u.nickname) {
+              map[u.nickname] = latestNick;
+              map[u.nickname.toLowerCase()] = latestNick;
+            }
+            if (u.profile?.nickname) {
+              map[u.profile.nickname] = latestNick;
+              map[u.profile.nickname.toLowerCase()] = latestNick;
+            }
           });
           setUsersMap(map);
         }
@@ -204,7 +220,11 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
 
     if (lead) {
       try {
-        setLocalTags(Array.isArray(lead.tags) ? lead.tags : JSON.parse(lead.tags || "[]"));
+        let parsed = Array.isArray(lead.tags) ? lead.tags : JSON.parse(lead.tags || "[]");
+        if ((!parsed || parsed.length === 0) && lead.customData?.tags) {
+          parsed = Array.isArray(lead.customData.tags) ? lead.customData.tags : JSON.parse(lead.customData.tags || "[]");
+        }
+        setLocalTags(parsed || []);
       } catch (e) {
         setLocalTags([]);
       }
@@ -398,12 +418,19 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
     if (activeTab === 'Activity') {
       const createdDate = new Date(lead.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
       const updatedDate = new Date(lead.lastActivityDate || lead.updatedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
-      const currentNick = currentUser?.profile?.nickname || currentUser?.profile?.name || currentUser?.name || currentUser?.email?.split('@')[0];
-      const modifiedBy = lead.lastModifiedByName ||
-        usersMap[lead.lastModifiedById] ||
+      const currentNick = currentUser?.nickname || currentUser?.profile?.nickname || currentUser?.name || currentUser?.email?.split('@')[0];
+
+      // Smart resolution: Raw text/ID ko pehle usersMap me dhoondo taaki updated Nickname mile
+      const rawMod = lead.lastModifiedByName || lead.lastModifiedById;
+      const cleanModKey = rawMod ? String(rawMod).trim().toLowerCase() : '';
+
+      const modifiedBy = (rawMod && (usersMap[rawMod] || usersMap[cleanModKey])) ||
+        (lead.lastModifiedById && usersMap[lead.lastModifiedById]) ||
         (lead.lastModifiedById === currentUser?.id ? currentNick : null) ||
+        (lead.assignedByName && (usersMap[lead.assignedByName] || usersMap[String(lead.assignedByName).toLowerCase()])) ||
         lead.assignedByName ||
-        lead.assignedBy ||
+        usersMap[lead.assignedBy] ||
+        rawMod ||
         currentNick ||
         "Team User";
 
@@ -584,10 +611,20 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
         : [...new Set((blueprint?.fields || []).map(f => f.sectionName || 'General Information'))].map(name => ({ name, columns: 2 }));
 
       // 2. Sirf wahi sections aur fields filter karna jisme ASLI DATA hai!
+      // 2. Sirf wahi sections aur fields filter karna jisme ASLI DATA hai!
+      const isTaskCompleted = (lead.stage?.name || stageName || '').toLowerCase().trim() === 'completed';
+
       const populatedSections = allSections.map(sec => {
         const secFields = (blueprint?.fields || []).filter(field => {
           const fName = (field.name || '').toLowerCase();
-          if (EXCLUDED_FIELDS.includes(fName) || (field.isHidden && fName !== 'completionsource')) return false;
+
+          // ✅ Completed tasks me endDateTime show karo, baaki cases me hide rakho
+          if (fName === 'enddatetime') {
+            if (!isTaskCompleted || !lead.endDateTime) return false;
+          } else if (EXCLUDED_FIELDS.includes(fName) || (field.isHidden && fName !== 'completionsource')) {
+            return false;
+          }
+
           const sName = field.sectionName || 'General Information';
           return sName === sec.name;
         });
@@ -597,13 +634,15 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
           let value = field.name in lead ? lead[field.name] : lead.customData?.[field.name];
           if (field.name === 'lastModifiedById' && lead.lastModifiedByName) value = lead.lastModifiedByName;
           // Resolve assignedBy or any User type field from ID to Nickname
+          // Resolve assignedBy or any User type field from ID/Email/Name to Human Nickname
           if (field.name === 'assignedBy' || field.type?.toLowerCase() === 'user') {
-            if (lead.assignedByName && field.name === 'assignedBy') {
-              value = lead.assignedByName;
-            } else if (usersMap[value]) {
-              value = usersMap[value];
-            } else if (currentUser && (value === currentUser.id || value === currentUser.email)) {
-              value = currentUser.profile?.nickname || currentUser.name || currentUser.email?.split('@')[0];
+            const cleanVal = value ? String(value).trim().toLowerCase() : '';
+            if (field.name === 'assignedBy' && lead.assignedByName) {
+              value = usersMap[lead.assignedByName] || usersMap[String(lead.assignedByName).toLowerCase()] || lead.assignedByName;
+            } else if (value && (usersMap[value] || usersMap[cleanVal])) {
+              value = usersMap[value] || usersMap[cleanVal];
+            } else if (currentUser && (value === currentUser.id || cleanVal === currentUser.email?.toLowerCase() || cleanVal === currentUser.name?.toLowerCase())) {
+              value = currentUser.nickname || currentUser.profile?.nickname || currentUser.name || currentUser.email?.split('@')[0];
             }
           }
           // Agar value khali ya empty ya "-" hai toh SKIP karo!
@@ -702,7 +741,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
                       }}
                     >
                       <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '4px' }}>
-                        {field.label}
+                        {field.name === 'endDateTime' ? 'Completed At' : field.label}
                       </div>
                       <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0f172a', wordBreak: 'break-word' }}>
                         {field.name === 'completionSource' ? (
@@ -1485,8 +1524,116 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
                   )}
                   Delete
                 </button>
+
+
               );
             })()}
+
+            {/* 🏷️ TAGS WIDGET: 1st Tag + "+N more" with Hover Tooltip */}
+            {localTags.length > 0 && (() => {
+              const firstTag = localTags[0];
+              const remainingTags = localTags.slice(1);
+              const tagColor = firstTag.color || '#3b82f6';
+
+              return (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: '0.25rem' }}>
+                  {/* Subtle Divider */}
+                  <div style={{ width: '1px', height: '22px', backgroundColor: '#e2e8f0', margin: '0 0.25rem' }}></div>
+
+                  {/* 1st Primary Tag Pill */}
+                  <div style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '0 0.85rem',
+                    height: '34px',
+                    borderRadius: '17px',
+                    backgroundColor: `${tagColor}15`,
+                    border: `1px solid ${tagColor}40`,
+                    color: '#0f172a',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap'
+                  }}>
+                    <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: tagColor }}></span>
+                    <span>{firstTag.name}</span>
+                  </div>
+
+                  {/* +N More Counter with Hover Dropdown */}
+                  {remainingTags.length > 0 && (
+                    <div
+                      style={{ position: 'relative' }}
+                      onMouseEnter={() => setIsHoveringMoreTags(true)}
+                      onMouseLeave={() => setIsHoveringMoreTags(false)}
+                    >
+                      <div style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '0 0.6rem',
+                        height: '34px',
+                        borderRadius: '17px',
+                        backgroundColor: '#f1f5f9',
+                        border: '1px solid #e2e8f0',
+                        color: '#475569',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'all 0.15s'
+                      }}>
+                        +{remainingTags.length}
+                      </div>
+
+                      {/* Hover Tooltip Box */}
+                      {isHoveringMoreTags && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '100%',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          marginTop: '6px',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          padding: '0.6rem',
+                          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                          zIndex: 1000,
+                          minWidth: '140px',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          {remainingTags.map((t, idx) => {
+                            const rColor = t.color || '#64748b';
+                            return (
+                              <div
+                                key={idx}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '4px 8px',
+                                  borderRadius: '6px',
+                                  backgroundColor: `${rColor}15`,
+                                  fontSize: '0.75rem',
+                                  fontWeight: 600,
+                                  color: '#0f172a'
+                                }}
+                              >
+                                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: rColor }}></span>
+                                <span>{t.name}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
           </div>
 
           <div style={{ display: 'flex', gap: '1.5rem', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
@@ -1511,18 +1658,6 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
         <div className="slide-content" style={{ flex: 1, overflowY: 'auto', padding: '2rem' }}>
           {renderTabContent()}
 
-          {localTags.length > 0 && (
-            <div style={{ marginTop: '2.5rem' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: '0.75rem' }}>Tags</div>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {localTags.map((t, idx) => (
-                  <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 600, color: '#0f172a', background: `${t.color}20`, border: `1px solid ${t.color}`, padding: '0.25rem 0.75rem', borderRadius: '16px' }}>
-                    {t.name}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="slide-footer" style={{ borderTop: '1px solid #e2e8f0', padding: '1.25rem 2rem', background: '#ffffff', flexShrink: 0 }}>

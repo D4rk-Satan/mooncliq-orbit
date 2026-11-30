@@ -92,7 +92,14 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
     scheduleTaskDueCheck(task);
     scheduleTaskAlert(task);
 
-    return NextResponse.json(task);
+    // ✅ Attach creator nickname immediately so UI doesn't show undefined or mismatch before page reload
+    const creatorNick = user.profile?.nickname || user.name || user.email?.split('@')[0] || user.email;
+    const enrichedTask = {
+      ...task,
+      assignedByName: creatorNick
+    };
+
+    return NextResponse.json(enrichedTask);
   } catch (error) {
     console.error("Error creating task:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
@@ -167,10 +174,11 @@ export const GET = withPermission('Task', 'view', async (request, user) => {
         include: { profile: true }
       });
       dbUsers.forEach(u => {
-        userMap[u.id] = u.profile?.nickname || u.name || u.email?.split('@')[0] || u.email;
+        userMap[u.id] = u.nickname || u.profile?.nickname || u.name || u.email;
+        if (u.email) userMap[u.email.toLowerCase()] = userMap[u.id];
+        if (u.name) userMap[u.name.toLowerCase()] = userMap[u.id];
       });
     }
-
     const enrichedTasks = tasks.map(t => ({
       ...t,
       assignedByName: userMap[t.assignedBy] || t.assignedBy,
@@ -203,15 +211,18 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
     if (!existingTask) return NextResponse.json({ error: "Task not found" }, { status: 404 });
 
     // Enforce Permission Matrix: Admin & Creator can edit; Assignee & Others are strictly Read-only
+    // Enforce Permission Matrix: Admin & Creator can edit; Assignee & Others are strictly Read-only
     const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
-    const userNick = (user.profile?.nickname || user.nickname || '').toLowerCase();
+    const userNick = (user.nickname || user.profile?.nickname || '').toLowerCase();
     const userEmail = (user.email || '').toLowerCase();
+    const userName = (user.name || '').toLowerCase();
     const taskAssignedBy = String(existingTask.assignedBy || '').toLowerCase();
     const isCreator = Boolean(
       taskAssignedBy && (
         taskAssignedBy === user.id.toLowerCase() ||
         taskAssignedBy === userEmail ||
-        taskAssignedBy === userNick
+        taskAssignedBy === userNick ||
+        taskAssignedBy === userName
       )
     );
 

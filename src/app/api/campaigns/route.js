@@ -3,6 +3,7 @@ import { getAuthUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { deductBalance } from '@/lib/billingUtils';
 import { pushToSQS } from '@/lib/sqsUtils';
+import { getMessageCost } from '@/lib/pricingConfig';
 
 export async function POST(request) {
   try {
@@ -11,7 +12,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, targetModule, customFilters, templateBody } = await request.json();
+    const { name, targetModule, customFilters, templateBody, category = 'MARKETING' } = await request.json();
 
     if (!name || !templateBody || !targetModule) {
       return NextResponse.json({ error: 'Missing campaign details' }, { status: 400 });
@@ -68,11 +69,12 @@ export async function POST(request) {
       return NextResponse.json({ error: 'No valid leads found in the target audience' }, { status: 400 });
     }
 
-    // 2. Calculate Cost (Assuming ₹1 per message)
-    const estimatedCost = totalLeads * 1.0;
+    // 2. Calculate Cost dynamically via Strategy B (Marketing: ₹0.95, Utility: ₹0.20)
+    const ratePerMessage = getMessageCost(category || 'MARKETING');
+    const estimatedCost = Math.round((totalLeads * ratePerMessage) * 100) / 100;
 
     // 3. Deduct Wallet Balance Upfront
-    const deductionSuccess = await deductBalance(session.organizationId, estimatedCost, `Campaign: ${name}`);
+    const deductionSuccess = await deductBalance(session.organizationId, estimatedCost, `Campaign: ${name} (${totalLeads} msgs @ ₹${ratePerMessage})`);
     if (!deductionSuccess) {
       return NextResponse.json({ error: 'Insufficient wallet balance.' }, { status: 402 }); // Payment Required
     }

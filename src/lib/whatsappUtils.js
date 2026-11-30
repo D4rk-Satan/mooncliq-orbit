@@ -1,17 +1,19 @@
 import prisma from './prisma';
 import { deductBalance } from './billingUtils';
-
-const COST_PER_MESSAGE = 1.00; // Deduct ₹1 per outgoing message
+import { getMessageCost } from './pricingConfig';
 
 /**
- * Sends a WhatsApp text message and deducts money from the organization's wallet.
+ * Sends a WhatsApp text message and deducts money from the organization's wallet based on Category (Strategy B).
  * @param {string} to - The recipient's phone number with country code (e.g. "919876543210")
  * @param {string} messageText - The text message to send
  * @param {string} organizationId - The ID of the organization sending the message
- * @returns {object} - { success: boolean, error?: string, messageId?: string }
+ * @param {string} category - 'UTILITY' | 'MARKETING' | 'AUTHENTICATION' | 'SERVICE' (Defaults to 'UTILITY')
+ * @returns {object} - { success: boolean, error?: string, messageId?: string, cost?: number }
  */
-export async function sendWhatsAppMessage(to, messageText, organizationId) {
+export async function sendWhatsAppMessage(to, messageText, organizationId, category = 'UTILITY') {
   try {
+    const costPerMessage = getMessageCost(category);
+
     // 1. Fetch Organization settings and wallet balance
     const org = await prisma.organization.findUnique({
       where: { id: organizationId },
@@ -32,8 +34,8 @@ export async function sendWhatsAppMessage(to, messageText, organizationId) {
     }
 
     // 3. Check Wallet Balance
-    if (org.walletBalance < COST_PER_MESSAGE) {
-      return { success: false, error: 'Insufficient wallet balance. Please recharge.' };
+    if (org.walletBalance < costPerMessage) {
+      return { success: false, error: `Insufficient wallet balance (Required: ₹${costPerMessage.toFixed(2)}, Available: ₹${org.walletBalance.toFixed(2)}). Please recharge.` };
     }
 
     // 4. Hit Meta Graph API to send message
@@ -66,12 +68,15 @@ export async function sendWhatsAppMessage(to, messageText, organizationId) {
       return { success: false, error: data.error?.message || 'Failed to send WhatsApp message via Meta API' };
     }
 
-    // 5. Deduct Wallet Balance since message was sent successfully
-    await deductBalance(organizationId, COST_PER_MESSAGE, `WhatsApp Message sent to ${to}`);
+    // 5. Deduct Wallet Balance dynamically based on category
+    if (costPerMessage > 0) {
+      await deductBalance(organizationId, costPerMessage, `WhatsApp ${category} sent to ${to}`);
+    }
 
     return { 
       success: true, 
-      messageId: data.messages?.[0]?.id 
+      messageId: data.messages?.[0]?.id,
+      cost: costPerMessage
     };
 
   } catch (error) {

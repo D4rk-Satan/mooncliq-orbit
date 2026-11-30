@@ -60,7 +60,10 @@ export async function GET(request) {
 
     const userMap = {};
     users.forEach(u => {
-      userMap[u.id] = u.profile?.nickname || u.nickname || u.name || u.email?.split('@')[0] || u.email;
+      // ✅ Primary preference always goes to fresh u.nickname
+      const currentName = u.nickname || u.profile?.nickname || u.name || u.email?.split('@')[0] || u.email;
+      userMap[u.id] = currentName;
+      if (u.email) userMap[u.email] = currentName;
     });
 
     const enrichedLogs = logs.map(l => {

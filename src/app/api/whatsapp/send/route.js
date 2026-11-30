@@ -1,21 +1,59 @@
 import { NextResponse } from 'next/server';
+import { getAuthUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { deductBalance } from '@/lib/billingUtils';
+import { getMessageCost } from '@/lib/pricingConfig';
 
 export async function POST(req) {
   try {
-    const { to, type = 'template', templateName = 'hello_world', textBody } = await req.json();
-
-    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-    const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
-
-    if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
-      return NextResponse.json({ error: 'WhatsApp credentials missing in .env' }, { status: 500 });
+    const session = await getAuthUser(req);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Format phone number (remove +, spaces, dashes)
+    const { to, type = 'template', templateName = 'hello_world', textBody, category = 'UTILITY' } = await req.json();
+
+    if (!to) {
+      return NextResponse.json({ error: 'Recipient phone number is required' }, { status: 400 });
+    }
+
+    // 1. Fetch Organization's Own WhatsApp Credentials & Wallet Balance
+    const org = await prisma.organization.findUnique({
+      where: { id: session.organizationId },
+      select: {
+        id: true,
+        walletBalance: true,
+        whatsappAccessToken: true,
+        whatsappPhoneNumberId: true
+      }
+    });
+
+    if (!org) {
+      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
+    }
+
+    // Fallback to env credentials if org specific token is not yet connected (for local dev testing)
+    const WHATSAPP_TOKEN = org.whatsappAccessToken || process.env.WHATSAPP_TOKEN;
+    const PHONE_NUMBER_ID = org.whatsappPhoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID;
+
+    if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
+      return NextResponse.json({
+        error: 'WhatsApp API is not configured for your organization. Please connect in Settings.'
+      }, { status: 400 });
+    }
+
+    // 2. Check Wallet Balance dynamically via Strategy B
+    const costPerMessage = getMessageCost(category);
+    if (org.walletBalance < costPerMessage) {
+      return NextResponse.json({
+        error: `Insufficient wallet balance (Required: ₹${costPerMessage.toFixed(2)}, Available: ₹${org.walletBalance.toFixed(2)}). Please recharge.`
+      }, { status: 402 });
+    }
+
+    // Format phone number clean
     const formattedTo = to.replace(/[^0-9]/g, '');
 
-    // Prepare message payload
+    // 3. Prepare payload
     let messageData = {
       messaging_product: 'whatsapp',
       to: formattedTo,
@@ -36,8 +74,7 @@ export async function POST(req) {
       savedBodyText = textBody;
     }
 
-    // Call Meta API
-    console.log(`[API whatsapp/send] Sending to formattedTo: "${formattedTo}" with payload:`, JSON.stringify(messageData));
+    // 4. Send Message via Meta Graph API
     const response = await fetch(`https://graph.facebook.com/v19.0/${PHONE_NUMBER_ID}/messages`, {
       method: 'POST',
       headers: {
@@ -48,34 +85,46 @@ export async function POST(req) {
     });
 
     const data = await response.json();
-    console.log(`[API whatsapp/send] Meta response status: ${response.status}, data:`, JSON.stringify(data));
 
     if (!response.ok) {
-      console.error("Meta API Error:", data);
-      return NextResponse.json({ error: 'Failed to send message', details: data }, { status: response.status });
+      console.error("Meta API Send Error:", data);
+      return NextResponse.json({
+        error: data.error?.message || 'Failed to send message via WhatsApp',
+        details: data
+      }, { status: response.status });
     }
 
-    // --- PRISMA LOGIC ADDED HERE ---
-    // Pehle ek organization dhoondhte hain
-    const org = await prisma.organization.findFirst({
-      where: { whatsappPhoneNumberId: PHONE_NUMBER_ID }
-    }) || await prisma.organization.findFirst();
+    const messageId = data.messages?.[0]?.id;
 
-    if (org) {
-      await prisma.chatMessage.create({
-        data: {
-          organizationId: org.id,
-          direction: 'outbound', // Hum bhej rahe hain isliye outbound
-          toPhone: formattedTo,
-          fromPhone: PHONE_NUMBER_ID,
-          body: savedBodyText,
-          status: 'sent',
-        }
-      });
+    // 5. Deduct Wallet Balance Atomically (Strategy B)
+    if (costPerMessage > 0) {
+      await deductBalance(
+        org.id,
+        costPerMessage,
+        `WhatsApp ${category} sent to ${formattedTo}`,
+        messageId
+      );
     }
-    // ---------------------------------
 
-    return NextResponse.json({ success: true, messageId: data.messages?.[0]?.id, data });
+    // 6. Save in ChatMessage Table
+    await prisma.chatMessage.create({
+      data: {
+        id: messageId || undefined,
+        organizationId: org.id,
+        direction: 'outbound',
+        toPhone: formattedTo,
+        fromPhone: PHONE_NUMBER_ID,
+        body: savedBodyText,
+        status: 'sent',
+        cost: costPerMessage
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      messageId,
+      cost: costPerMessage
+    });
 
   } catch (error) {
     console.error('WhatsApp Send API Error:', error);

@@ -120,11 +120,26 @@ export default function DynamicModuleView({
           const list = await res.json();
           const map = {};
           list.forEach(u => {
-            const nick = u.nickname || u.profile?.nickname || u.name || u.email?.split('@')[0] || u.email;
-            if (u.id) map[u.id] = nick;
-            if (u.email) map[u.email] = nick;
-            if (u.name) map[u.name] = nick;
-            if (u.nickname) map[u.nickname] = nick;
+            const latestNick = u.nickname || u.profile?.nickname || u.name || u.email?.split('@')[0] || u.email;
+            // 1. Direct ID matching
+            if (u.id) map[u.id] = latestNick;
+            // 2. Dual indexing (Original + Lowercase for case-insensitivity)
+            if (u.email) {
+              map[u.email] = latestNick;
+              map[u.email.toLowerCase()] = latestNick;
+            }
+            if (u.name) {
+              map[u.name] = latestNick;
+              map[u.name.toLowerCase()] = latestNick;
+            }
+            if (u.nickname) {
+              map[u.nickname] = latestNick;
+              map[u.nickname.toLowerCase()] = latestNick;
+            }
+            if (u.profile?.nickname) {
+              map[u.profile.nickname] = latestNick;
+              map[u.profile.nickname.toLowerCase()] = latestNick;
+            }
           });
           setUsersMap(map);
         }
@@ -137,9 +152,9 @@ export default function DynamicModuleView({
 
   const getOwnerDisplayName = (owner) => {
     if (!owner) return '';
-    return usersMap[owner] || (owner.includes('@') ? owner.split('@')[0] : owner);
+    const cleanKey = String(owner).trim().toLowerCase();
+    return usersMap[owner] || usersMap[cleanKey] || (owner.includes('@') ? owner.split('@')[0] : owner);
   };
-
   // Sort States
   const [sortConfig, setSortConfig] = useState({ key: "createdAt", direction: "desc" });
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
@@ -1173,8 +1188,18 @@ export default function DynamicModuleView({
                             await Promise.all(effectiveSelectedIds.map(recId => {
                               const rec = records.find(r => r.id === recId);
                               let existingTags = [];
-                              try { existingTags = Array.isArray(rec.tags) ? rec.tags : JSON.parse(rec.tags || '[]'); } catch (e) { }
-                              const alreadyHas = existingTags.some(t => t.id === tag.id);
+
+                              // ✅ Check both rec.tags (Leads/Deals) AND rec.customData.tags (Tasks)
+                              let raw = rec?.tags;
+                              if (!raw && rec?.customData) {
+                                const cD = typeof rec.customData === 'string' ? JSON.parse(rec.customData || '{}') : rec.customData;
+                                raw = cD?.tags;
+                              }
+                              try {
+                                existingTags = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');
+                              } catch (e) { existingTags = []; }
+
+                              const alreadyHas = existingTags.some(t => (t.id || t) === tag.id);
                               if (alreadyHas) return Promise.resolve();
                               const newTags = [...existingTags, tag];
 

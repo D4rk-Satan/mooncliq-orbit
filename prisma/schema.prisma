@@ -10,7 +10,7 @@ model Organization {
   id                    String              @id @default(uuid())
   name                  String
   createdAt             DateTime            @default(now())
-  walletBalance         Float               @default(0)
+  walletBalance         Decimal             @default(0.0000) @db.Decimal(12, 4)
   whatsappAccessToken   String?
   whatsappPhoneNumberId String?
   whatsappWabaId        String?
@@ -403,12 +403,16 @@ model ClientScript {
 model WalletTransaction {
   id             String          @id @default(uuid())
   organizationId String
-  amount         Float
+  amount         Decimal         @db.Decimal(12, 4)
+  closingBalance Decimal         @default(0.0000) @db.Decimal(12, 4)
   type           TransactionType
   description    String
-  referenceId    String?
+  referenceId    String?         @unique
   createdAt      DateTime        @default(now())
   organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([referenceId])
 }
 
 model Campaign {
@@ -435,10 +439,13 @@ model ChatMessage {
   fromPhone      String?
   body           String
   status         String
-  cost           Float        @default(0)
+  cost           Decimal      @default(0.0000) @db.Decimal(10, 4)
   campaignId     String?
   createdAt      DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([campaignId])
 }
 
 enum TransactionType {

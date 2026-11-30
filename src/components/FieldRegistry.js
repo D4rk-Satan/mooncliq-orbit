@@ -323,6 +323,16 @@ const UserInput = ({ field, value, onChange }) => {
     fetchUsers();
   }, []);
 
+  // Value agar User ID ho, toh us user ka Nickname dhoond lo
+  const matchedUser = users.find(u =>
+    u.id === value ||
+    u.email === value ||
+    (u.nickname && u.nickname.toLowerCase() === String(value).toLowerCase()) ||
+    (u.profile?.nickname && u.profile.nickname.toLowerCase() === String(value).toLowerCase()) ||
+    (u.name && u.name.toLowerCase() === String(value).toLowerCase())
+  );
+  const resolvedValue = matchedUser ? (matchedUser.nickname || matchedUser.profile?.nickname || matchedUser.name || matchedUser.email) : (value || '');
+
   return (
     <div className="form-group">
       <label className="form-label" htmlFor={field.name}>
@@ -332,7 +342,7 @@ const UserInput = ({ field, value, onChange }) => {
         id={field.name}
         name={field.name}
         required={field.isRequired}
-        value={value || ''}
+        value={resolvedValue}
         onChange={(e) => onChange(field.name, e.target.value)}
         className="form-input bg-white"
         disabled={loading || field.readOnly || field.disabled}
@@ -341,14 +351,18 @@ const UserInput = ({ field, value, onChange }) => {
         <option value="" disabled>
           {loading ? "Loading users..." : `Select ${field.label}`}
         </option>
-        {users.map((u) => (
-          <option key={u.id || u.email} value={u.nickname || u.name || u.profile?.nickname || u.email}>
-            {u.nickname || u.name || u.profile?.nickname || u.email}
-          </option>
-        ))}
+        {users.map((u) => {
+          const userVal = u.nickname || u.profile?.nickname || u.name || u.email;
+          return (
+            <option key={u.id || u.email} value={userVal}>
+              {userVal}
+            </option>
+          );
+        })}
       </select>
     </div>
   );
+
 };
 // --- NAYA USER INPUT COMPONENT YAHAN KHATAM ---
 

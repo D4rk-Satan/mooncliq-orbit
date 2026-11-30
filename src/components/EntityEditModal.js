@@ -75,6 +75,12 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
     const data = { ...ent, customData: { ...(ent.customData || {}) } };
     if (data.startDateTime) data.startDateTime = formatForDateTimeInput(data.startDateTime);
     if (data.dueDateTime) data.dueDateTime = formatForDateTimeInput(data.dueDateTime);
+
+    // ✅ Resolve assignedBy from ID to human Nickname if assignedByName is present
+    if (data.assignedByName) {
+      data.assignedBy = data.assignedByName;
+    }
+
     return data;
   };
 
@@ -388,9 +394,15 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                       const currentUserId = userInfo?.id || currentUser?.id || '';
                       const currentUserEmail = (userInfo?.email || currentUser?.email || '').toLowerCase();
                       const currentNick = (userInfo?.nickname || currentUser?.profile?.nickname || '').toLowerCase();
+                      const currentUserName = (userInfo?.name || currentUser?.name || '').toLowerCase();
                       const isAdmin = userInfo?.role === 'ADMIN' || userInfo?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
                       const taskAssignedBy = String(editData?.assignedBy || entity?.assignedBy || '').toLowerCase();
-                      const isCreator = taskAssignedBy && (taskAssignedBy === currentUserId.toLowerCase() || taskAssignedBy === currentUserEmail || taskAssignedBy === currentNick);
+                      const isCreator = taskAssignedBy && (
+                        taskAssignedBy === currentUserId.toLowerCase() ||
+                        taskAssignedBy === currentUserEmail ||
+                        taskAssignedBy === currentNick ||
+                        taskAssignedBy === currentUserName
+                      );
                       return (!isAdmin && !isCreator) ? 'VIEW ONLY' : 'EDIT';
                     })()}
                   </h2>
@@ -398,10 +410,15 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                     const currentUserId = userInfo?.id || currentUser?.id || '';
                     const currentUserEmail = (userInfo?.email || currentUser?.email || '').toLowerCase();
                     const currentNick = (userInfo?.nickname || currentUser?.profile?.nickname || '').toLowerCase();
+                    const currentUserName = (userInfo?.name || currentUser?.name || '').toLowerCase();
                     const isAdmin = userInfo?.role === 'ADMIN' || userInfo?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
                     const taskAssignedBy = String(editData?.assignedBy || entity?.assignedBy || '').toLowerCase();
-                    const isCreator = taskAssignedBy && (taskAssignedBy === currentUserId.toLowerCase() || taskAssignedBy === currentUserEmail || taskAssignedBy === currentNick);
-
+                    const isCreator = taskAssignedBy && (
+                      taskAssignedBy === currentUserId.toLowerCase() ||
+                      taskAssignedBy === currentUserEmail ||
+                      taskAssignedBy === currentNick ||
+                      taskAssignedBy === currentUserName
+                    );
                     if (isTaskCompleted) {
                       return (
                         <span style={{ fontSize: '11px', fontWeight: 600, color: '#047857', backgroundColor: '#dcfce7', padding: '2px 8px', borderRadius: '12px' }}>
@@ -578,6 +595,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                       const currentUserId = userInfo?.id || currentUser?.id || '';
                       const currentUserEmail = (userInfo?.email || currentUser?.email || '').toLowerCase();
                       const currentNick = (userInfo?.nickname || currentUser?.profile?.nickname || '').toLowerCase();
+                      const currentUserName = (userInfo?.name || currentUser?.name || '').toLowerCase();
 
                       const isAdmin = userInfo?.role === 'ADMIN' || userInfo?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
 
@@ -586,9 +604,9 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                       const isCreator = taskAssignedBy && (
                         taskAssignedBy === currentUserId.toLowerCase() ||
                         taskAssignedBy === currentUserEmail ||
-                        taskAssignedBy === currentNick
+                        taskAssignedBy === currentNick ||
+                        taskAssignedBy === currentUserName
                       );
-
                       // MATRIX RULE 1: Completed status me sabhi ke liye form STRICTLY READ-ONLY
                       if (isCompleted) {
                         isReadOnlyField = true;

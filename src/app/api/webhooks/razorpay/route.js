@@ -1,18 +1,19 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import prisma from '@/lib/prisma';
 import { addFundsToWallet } from '@/lib/billingUtils';
 
 export async function POST(request) {
   try {
     const body = await request.text();
     const signature = request.headers.get('x-razorpay-signature');
-    const secret = 'my_mooncliq_secret_123';
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || 'my_mooncliq_secret_123';
 
     if (!signature || !secret) {
       return NextResponse.json({ error: 'Missing signature or secret' }, { status: 400 });
     }
 
-    // Verify Signature
+    // 1. Verify Razorpay HMAC-SHA256 Signature
     const expectedSignature = crypto
       .createHmac('sha256', secret)
       .update(body)
@@ -22,17 +23,17 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
     }
 
-    // Process the event
+    // 2. Parse Razorpay Event Body
     const event = JSON.parse(body);
 
     // We only care about successful payments
-    if (event.event === 'payment.captured' || event.event === 'order.paid') {
+    if (event.event === 'payment.captured') {
       const paymentEntity = event.payload.payment?.entity || event.payload.order?.entity;
-      
+
       // Amount is in paise, convert to INR
       const amountINR = paymentEntity.amount / 100;
-      
-      // Extract organizationId from notes (which we set during order creation)
+
+      // Extract organizationId from notes
       const organizationId = paymentEntity.notes?.organizationId;
       const referenceId = paymentEntity.id;
 
@@ -41,7 +42,17 @@ export async function POST(request) {
         return NextResponse.json({ error: 'Missing organization metadata' }, { status: 400 });
       }
 
-      // Add funds securely using our existing billing engine
+      // 🛡️ IDEMPOTENCY GUARD: Check if this payment is already credited
+      const existingTx = await prisma.walletTransaction.findFirst({
+        where: { referenceId: referenceId }
+      });
+
+      if (existingTx) {
+        console.log(`[Razorpay Webhook] Payment ${referenceId} was already processed. Ignoring duplicate event.`);
+        return NextResponse.json({ success: true, message: 'Payment already processed' });
+      }
+
+      // 3. Add funds securely using existing billing engine
       await addFundsToWallet(
         organizationId,
         amountINR,

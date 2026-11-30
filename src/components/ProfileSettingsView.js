@@ -277,7 +277,18 @@ export default function ProfileSettingsView({ onDirtyChange, shakeTrigger = 0 })
         setInitialData(updated);
         pendingFilesRef.current = { avatar: null, logo: null };
         setNickCheckStatus(null);
+
+        // ✅ Clear local bootstrap cache so everywhere gets fresh nickname
+        try {
+          localStorage.removeItem('mooncliq_bootstrap_cache');
+        } catch (e) { }
+
         toast.success("Profile updated successfully!");
+
+        // Smooth reload after 500ms so global session, navbar and views sync completely
+        setTimeout(() => {
+          window.location.reload();
+        }, 500);
       } else {
         const errData = await res.json().catch(() => ({}));
         toast.error(errData.error || "Failed to save changes.");
