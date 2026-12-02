@@ -1,0 +1,228 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getAuthUser } from '@/lib/auth';
+
+const META_API_VERSION = 'v19.0';
+
+/**
+ * Resolve organization's WhatsApp WABA ID and Access Token.
+ */
+async function getOrgWhatsAppCredentials(organizationId) {
+  const org = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: {
+      whatsappWabaId: true,
+      whatsappAccessToken: true,
+    },
+  });
+
+  const wabaId = org?.whatsappWabaId || process.env.WHATSAPP_WABA_ID;
+  const accessToken = org?.whatsappAccessToken || process.env.WHATSAPP_TOKEN;
+
+  return { wabaId, accessToken };
+}
+
+/**
+ * Count {{1}}, {{2}} positional variables in a template body string.
+ */
+function extractVariableCount(text) {
+  if (!text) return 0;
+  const matches = text.match(/\{\{(\d+)\}\}/g);
+  if (!matches) return 0;
+  const nums = matches.map((m) => parseInt(m.replace(/\D/g, ''), 10)).filter(Boolean);
+  return nums.length > 0 ? Math.max(...nums) : 0;
+}
+
+/**
+ * GET /api/whatsapp/templates
+ * Fetches message templates from Meta Graph API for the organization's WABA.
+ */
+export async function GET(req) {
+  try {
+    const session = await getAuthUser(req);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { wabaId, accessToken } = await getOrgWhatsAppCredentials(session.organizationId);
+    if (!wabaId || !accessToken) {
+      return NextResponse.json(
+        { error: 'WhatsApp Business Account (WABA ID / Token) is not configured for this organization.' },
+        { status: 400 }
+      );
+    }
+
+    const url = `https://graph.facebook.com/${META_API_VERSION}/${wabaId}/message_templates?fields=id,name,status,category,language,components,rejected_reason&limit=100`;
+    const metaRes = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    });
+
+    const data = await metaRes.json();
+    if (!metaRes.ok) {
+      return NextResponse.json(
+        { error: data.error?.message || 'Failed to fetch templates from Meta', details: data },
+        { status: metaRes.status }
+      );
+    }
+
+    const templates = (data.data || []).map((tpl) => {
+      const components = Array.isArray(tpl.components) ? tpl.components : [];
+      const bodyComp = components.find((c) => c.type === 'BODY');
+      const headerComp = components.find((c) => c.type === 'HEADER');
+      const footerComp = components.find((c) => c.type === 'FOOTER');
+      const buttonsComp = components.find((c) => c.type === 'BUTTONS');
+
+      const bodyText = bodyComp?.text || '';
+      return {
+        id: tpl.id,
+        name: tpl.name,
+        status: tpl.status, // APPROVED | PENDING | REJECTED
+        category: tpl.category, // UTILITY | MARKETING | AUTHENTICATION
+        language: tpl.language,
+        header: headerComp || null,
+        bodyText,
+        footerText: footerComp?.text || '',
+        buttons: buttonsComp?.buttons || [],
+        variableCount: extractVariableCount(bodyText),
+        rejectedReason: tpl.rejected_reason || null,
+      };
+    });
+
+    return NextResponse.json({ templates });
+  } catch (error) {
+    console.error('Fetch Meta Templates Error:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+/**
+ * POST /api/whatsapp/templates
+ * Creates & submits a new WhatsApp message template to Meta for approval.
+ */
+export async function POST(req) {
+  try {
+    const session = await getAuthUser(req);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { wabaId, accessToken } = await getOrgWhatsAppCredentials(session.organizationId);
+    if (!wabaId || !accessToken) {
+      return NextResponse.json(
+        { error: 'WhatsApp Business Account (WABA ID / Token) is not configured.' },
+        { status: 400 }
+      );
+    }
+
+    const {
+      name,
+      category = 'UTILITY',
+      language = 'en_US',
+      headerType = 'NONE',
+      headerText = '',
+      bodyText,
+      sampleValues = [],
+      footerText = '',
+      buttons = [],
+    } = await req.json();
+
+    if (!name || !bodyText) {
+      return NextResponse.json({ error: 'Template name and bodyText are required' }, { status: 400 });
+    }
+
+    // Meta strictly allows only lowercase alphanumeric + underscores in template names
+    const sanitizedName = String(name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+
+    if (!sanitizedName) {
+      return NextResponse.json({ error: 'Invalid template name' }, { status: 400 });
+    }
+
+    const normalizedCategory = ['UTILITY', 'MARKETING', 'AUTHENTICATION'].includes(String(category).toUpperCase())
+      ? String(category).toUpperCase()
+      : 'UTILITY';
+
+    const components = [];
+
+    if (headerType === 'TEXT' && headerText.trim()) {
+      components.push({
+        type: 'HEADER',
+        format: 'TEXT',
+        text: headerText.trim(),
+      });
+    } else if (['IMAGE', 'DOCUMENT', 'VIDEO'].includes(headerType)) {
+      components.push({
+        type: 'HEADER',
+        format: headerType,
+      });
+    }
+
+    // Build BODY component (with mandatory example values when {{n}} variables exist)
+    const varCount = extractVariableCount(bodyText);
+    const bodyComponent = {
+      type: 'BODY',
+      text: bodyText.trim(),
+    };
+
+    if (varCount > 0) {
+      const examples = Array.from({ length: varCount }, (_, i) => {
+        const val = sampleValues[i];
+        return val && String(val).trim() ? String(val).trim() : `Sample${i + 1}`;
+      });
+      bodyComponent.example = { body_text: [examples] };
+    }
+    components.push(bodyComponent);
+
+    if (footerText.trim()) {
+      components.push({
+        type: 'FOOTER',
+        text: footerText.trim(),
+      });
+    }
+
+    if (Array.isArray(buttons) && buttons.length > 0) {
+      components.push({
+        type: 'BUTTONS',
+        buttons: buttons.slice(0, 3),
+      });
+    }
+
+    const url = `https://graph.facebook.com/${META_API_VERSION}/${wabaId}/message_templates`;
+    const metaRes = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: sanitizedName,
+        category: normalizedCategory,
+        language,
+        components,
+      }),
+    });
+
+    const data = await metaRes.json();
+    if (!metaRes.ok) {
+      return NextResponse.json(
+        { error: data.error?.error_user_msg || data.error?.message || 'Meta rejected template submission', details: data },
+        { status: metaRes.status }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      id: data.id,
+      name: sanitizedName,
+      status: data.status || 'PENDING',
+      category: data.category || normalizedCategory,
+    });
+  } catch (error) {
+    console.error('Create Meta Template Error:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}

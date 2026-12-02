@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mooncliq Orbit - Outreach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #f0fdfa 0%, #e0e7ff 50%, #f3e8ff 100%);
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .font-outfit {
+      font-family: 'Outfit', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .orbit-glass {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.05), 0 4px 10px -2px rgba(15, 23, 42, 0.02);
+    }
+    .orbit-btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+    }
+    .orbit-btn-primary:hover {
+      box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="p-5 sm:p-8 lg:p-12 antialiased">
+
+  <div class="max-w-6xl mx-auto space-y-8">
+
+    <!-- ================= HEADER ================= -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-3">
+          <h1 class="font-outfit text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Outreach</h1>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Meta WABA Connected
+          </span>
+        </div>
+        <p class="text-slate-500 mt-1 text-sm sm:text-base">Manage WhatsApp broadcasts, scheduled automations, and approved templates.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Wallet Pill -->
+        <div class="bg-white/95 px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-2.5">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3"/></svg>
+          <span class="text-xs font-medium text-slate-500">Wallet</span>
+          <span class="text-sm font-bold text-emerald-600 tabular-nums">₹1,450.00</span>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button id="header-cta-btn" onclick="handleHeaderCTA()" class="orbit-btn-primary text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          <span id="header-cta-text">Create Broadcast</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= 3-TAB NAVIGATION BAR ================= -->
+    <nav class="orbit-glass rounded-2xl p-1.5 inline-flex gap-1">
+      <button id="tab-broadcasts" onclick="switchTab('broadcasts')" class="px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-indigo-600 shadow-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        Broadcasts
+      </button>
+      <button id="tab-automations" onclick="switchTab('automations')" class="px-4 py-2 rounded-xl text-sm font-medium transition text-slate-600 hover:text-slate-900 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Automations
+        <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200/70">4</span>
+      </button>
+      <button id="tab-templates" onclick="switchTab('templates')" class="px-4 py-2 rounded-xl text-sm font-medium transition text-slate-600 hover:text-slate-900 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Meta Templates
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: BROADCASTS                                                     -->
+    <!-- ===================================================================== -->
+    <section id="view-broadcasts" class="space-y-8">
+
+      <!-- 3 Analytics Glass Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="orbit-glass rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Broadcasts</span>
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </span>
+          </div>
+          <div class="font-outfit text-3xl font-extrabold text-slate-900 tabular-nums">12</div>
+          <div class="text-xs font-medium text-emerald-600 mt-1">All-time campaigns</div>
+        </div>
+
+        <div class="orbit-glass rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Messages Dispatched</span>
+            <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <div class="font-outfit text-3xl font-extrabold text-slate-900 tabular-nums">2,840</div>
+          <div class="text-xs font-medium text-slate-500 mt-1"><span class="text-blue-600 font-semibold">96.4%</span> delivered • <span class="text-emerald-600 font-semibold">74%</span> read</div>
+        </div>
+
+        <div class="orbit-glass rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Spend Incurred</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
+            </span>
+          </div>
+          <div class="font-outfit text-3xl font-extrabold text-slate-900 tabular-nums">₹1,920.50</div>
+          <div class="text-xs font-medium text-slate-500 mt-1">Failed sends auto-refunded</div>
+        </div>
+      </div>
+
+      <!-- Recent Broadcasts List -->
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-outfit text-lg font-bold text-slate-900">Active &amp; Recent Broadcasts</h2>
+          <span class="text-xs text-slate-500 font-medium">Lead, Account, Deal &amp; Custom Modules</span>
+        </div>
+
+        <!-- Broadcast Card 1 -->
+        <div class="orbit-glass rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 hover:-translate-y-0.5 transition">
+          <div class="space-y-2.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="font-outfit text-base font-bold text-slate-900">December Enterprise Renewal Offer</h3>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Completed
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80">Account • Marketing</span>
+            </div>
+            <p class="text-xs text-slate-500">Template: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono text-[11px]">special_festive_offer</code> • Dispatched Today, 10:15 AM</p>
+            <div class="w-full max-w-md bg-slate-200/70 rounded-full h-1.5 overflow-hidden flex">
+              <div class="bg-emerald-500 h-1.5" style="width: 78%"></div>
+              <div class="bg-blue-400 h-1.5" style="width: 18%"></div>
+              <div class="bg-rose-400 h-1.5" style="width: 4%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-6 text-center border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-200/80">
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Target</div>
+              <div class="font-outfit text-lg font-bold text-slate-900 tabular-nums">250</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Delivered</div>
+              <div class="font-outfit text-lg font-bold text-emerald-600 tabular-nums">240</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Failed</div>
+              <div class="font-outfit text-lg font-bold text-rose-500 tabular-nums">10</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Cost</div>
+              <div class="font-outfit text-lg font-bold text-slate-900 tabular-nums">₹237.50</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Broadcast Card 2 -->
+        <div class="orbit-glass rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 hover:-translate-y-0.5 transition">
+          <div class="space-y-2.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="font-outfit text-base font-bold text-slate-900">Appointment Follow-up Batch</h3>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>Processing
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80">Custom: Patients • Utility</span>
+            </div>
+            <p class="text-xs text-slate-500">Template: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono text-[11px]">appointment_reminder_v2</code> • Queued via AWS SQS</p>
+            <div class="w-full max-w-md bg-slate-200/70 rounded-full h-1.5 overflow-hidden flex">
+              <div class="bg-indigo-500 h-1.5" style="width: 62%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-6 text-center border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-200/80">
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Target</div>
+              <div class="font-outfit text-lg font-bold text-slate-900 tabular-nums">120</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Delivered</div>
+              <div class="font-outfit text-lg font-bold text-emerald-600 tabular-nums">74</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Failed</div>
+              <div class="font-outfit text-lg font-bold text-rose-500 tabular-nums">0</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-slate-400 uppercase">Cost</div>
+              <div class="font-outfit text-lg font-bold text-slate-900 tabular-nums">₹24.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: AUTOMATIONS                                                    -->
+    <!-- ===================================================================== -->
+    <section id="view-automations" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-outfit text-lg font-bold text-slate-900">Organization Automation Rules</h2>
+          <p class="text-xs text-slate-500">Scheduled digests, external connectors, and CRM event triggers powered by Orbit SDK.</p>
+        </div>
+        <span class="text-xs font-medium text-slate-600 bg-white/80 border border-slate-200 px-3 py-1 rounded-full">Tenant-Isolated Execution</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- Recipe 1 -->
+        <div class="orbit-glass rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+              </div>
+              <div>
+                <h3 class="font-outfit font-bold text-base text-slate-900">Daily Team Task Digest</h3>
+                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Groups pending tasks per assignee and dispatches a morning summary at 10:00 AM IST.</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input type="checkbox" checked class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200/70 text-xs">
+            <span class="text-slate-500">Schedule: <strong class="text-slate-800">Daily 10:00 AM</strong> • Utility (₹0.20)</span>
+            <button onclick="alert('Configure Task Digest Rule & Template')" class="text-indigo-600 font-semibold hover:text-indigo-800">Configure</button>
+          </div>
+        </div>
+
+        <!-- Recipe 2 -->
+        <div class="orbit-glass rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+              </div>
+              <div>
+                <h3 class="font-outfit font-bold text-base text-slate-900">Zoho Books Overdue Bills Summary</h3>
+                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Pulls overdue invoices via <code class="bg-slate-100 px-1 rounded text-[11px]">orbit.http</code>, groups by customer, and sends payment link.</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input type="checkbox" checked class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:top-[2px] after:left-[2px] after:absolute after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200/70 text-xs">
+            <span class="text-slate-500">Schedule: <strong class="text-slate-800">Daily 09:00 AM</strong> • Utility (₹0.20)</span>
+            <button onclick="alert('Configure Zoho Books Connector & Template')" class="text-indigo-600 font-semibold hover:text-indigo-800">Configure</button>
+          </div>
+        </div>
+
+        <!-- Recipe 3 -->
+        <div class="orbit-glass rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+              </div>
+              <div>
+                <h3 class="font-outfit font-bold text-base text-slate-900">Scheduled Daily Broadcast</h3>
+                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Dispatches rotating daily messages to tagged segments via <code class="bg-slate-100 px-1 rounded text-[11px]">orbit.launchOutreach</code>.</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input type="checkbox" class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:top-[2px] after:left-[2px] after:absolute after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200/70 text-xs">
+            <span class="text-slate-500">Schedule: <strong class="text-slate-800">Daily 06:30 AM</strong> • Marketing (₹0.95)</span>
+            <button onclick="alert('Configure Scheduled Broadcast')" class="text-indigo-600 font-semibold hover:text-indigo-800">Configure</button>
+          </div>
+        </div>
+
+        <!-- Recipe 4 -->
+        <div class="orbit-glass rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+              </div>
+              <div>
+                <h3 class="font-outfit font-bold text-base text-slate-900">Instant New Lead Welcome</h3>
+                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Event trigger on Lead creation — dispatches approved welcome template and company brochure.</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input type="checkbox" checked class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:top-[2px] after:left-[2px] after:absolute after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200/70 text-xs">
+            <span class="text-slate-500">Trigger: <strong class="text-slate-800">Lead Created</strong> • Utility (₹0.20)</span>
+            <button onclick="alert('Configure Lead Welcome Trigger')" class="text-indigo-600 font-semibold hover:text-indigo-800">Configure</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: META TEMPLATES                                                 -->
+    <!-- ===================================================================== -->
+    <section id="view-templates" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-outfit text-lg font-bold text-slate-900">Meta Approved Templates</h2>
+          <p class="text-xs text-slate-500">Synced directly from your WhatsApp Business Account (WABA).</p>
+        </div>
+        <button onclick="alert('Syncing live templates from Meta Graph API...')" class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm cursor-pointer inline-flex items-center gap-2">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Sync from Meta
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        <!-- Template Card 1 -->
+        <div class="orbit-glass rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Approved
+              </span>
+              <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Utility • ₹0.20</span>
+            </div>
+            <h3 class="font-outfit font-bold text-sm text-slate-900">overdue_bill_summary</h3>
+            <p class="text-[11px] text-slate-400 mb-2.5">en_US • 4 Variables</p>
+            <div class="p-3 bg-white/90 rounded-xl border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+              Hello <strong>{{1}}</strong>, you have <strong>{{2}}</strong> overdue invoice(s) totaling ₹<strong>{{3}}</strong> (Due: <strong>{{4}}</strong>). Please pay via the button below.
+            </div>
+          </div>
+          <button onclick="openBroadcastWithTemplate('overdue_bill_summary', 'UTILITY')" class="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-semibold transition">
+            Use in Broadcast
+          </button>
+        </div>
+
+        <!-- Template Card 2 -->
+        <div class="orbit-glass rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Approved
+              </span>
+              <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Marketing • ₹0.95</span>
+            </div>
+            <h3 class="font-outfit font-bold text-sm text-slate-900">special_festive_offer</h3>
+            <p class="text-[11px] text-slate-400 mb-2.5">en_US • 1 Variable</p>
+            <div class="p-3 bg-white/90 rounded-xl border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+              Hi <strong>{{1}}</strong>, unlock 20% off on your Orbit Enterprise annual upgrade this week. Reply YES to claim your offer.
+            </div>
+          </div>
+          <button onclick="openBroadcastWithTemplate('special_festive_offer', 'MARKETING')" class="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-semibold transition">
+            Use in Broadcast
+          </button>
+        </div>
+
+        <!-- Template Card 3 -->
+        <div class="orbit-glass rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/70">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Pending
+              </span>
+              <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Utility • ₹0.20</span>
+            </div>
+            <h3 class="font-outfit font-bold text-sm text-slate-900">daily_task_digest</h3>
+            <p class="text-[11px] text-slate-400 mb-2.5">en_US • 3 Variables</p>
+            <div class="p-3 bg-white/90 rounded-xl border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+              Good Morning <strong>{{1}}</strong>, you have <strong>{{2}}</strong> pending tasks today: <strong>{{3}}</strong>. Open Orbit CRM to update.
+            </div>
+          </div>
+          <span class="text-center py-2 text-xs font-medium text-amber-700 bg-amber-50/80 rounded-xl border border-amber-200/70">
+            Under Meta Review (1–5 mins)
+          </span>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CREATE BROADCAST                                             -->
+  <!-- ===================================================================== -->
+  <div id="broadcast-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 border border-slate-100 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h3 class="font-outfit text-xl font-bold text-slate-900">Launch WhatsApp Broadcast</h3>
+          <p class="text-xs text-slate-500">Target Standard or Custom Modules with real-time cost estimation</p>
+        </div>
+        <button onclick="closeModal('broadcast-modal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Campaign Name</label>
+            <input type="text" value="December VIP Upgrade Drive" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Target Module</label>
+            <select id="bm-module" onchange="recalculatePreview()" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500 font-medium">
+              <option value="Lead">Lead (48 Valid Numbers)</option>
+              <option value="Account">Account (24 Valid Companies)</option>
+              <option value="Deal">Deal (19 Active Deals)</option>
+              <option value="custom:patients">Custom: Patients (120 Records)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-semibold text-slate-700">Approved Meta Template</label>
+            <span id="bm-category-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/80">
+              Marketing • ₹0.95 / msg (Auto from Meta)
+            </span>
+          </div>
+          <select id="bm-template" onchange="recalculatePreview()" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-indigo-500 font-medium">
+            <option value="special_festive_offer" data-category="MARKETING">special_festive_offer (Marketing — ₹0.95/msg)</option>
+            <option value="overdue_bill_summary" data-category="UTILITY">overdue_bill_summary (Utility — ₹0.20/msg)</option>
+          </select>
+        </div>
+
+        <!-- Audience Filter Row -->
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="font-semibold text-slate-700">Audience Filter</span>
+            <span class="text-[11px] text-indigo-600 font-semibold">+ Add Condition</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <select class="border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+              <option>Tag</option>
+              <option>Stage</option>
+              <option>Owner</option>
+            </select>
+            <select class="border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+              <option>equals</option>
+              <option>contains</option>
+            </select>
+            <input type="text" value="Enterprise" class="border border-slate-200 rounded-lg px-2.5 py-2 bg-white" />
+          </div>
+        </div>
+
+        <!-- LIVE AUDIENCE & COST PREVIEW BOX -->
+        <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Live Audience Preview</div>
+            <div id="preview-summary" class="font-outfit text-sm font-bold text-slate-900 mt-0.5">
+              48 Valid Recipients (2 duplicates skipped)
+            </div>
+          </div>
+          <div class="text-left sm:text-right">
+            <div class="text-[11px] text-slate-500 font-medium">Estimated Wallet Deduction</div>
+            <div id="preview-cost" class="font-outfit text-xl font-extrabold text-indigo-700 tabular-nums">₹45.60</div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button onclick="closeModal('broadcast-modal')" class="px-5 py-2.5 rounded-xl border border-slate-200 font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button onclick="alert('Broadcast queued to AWS SQS! Deducted from wallet.'); closeModal('broadcast-modal');" class="orbit-btn-primary text-white px-6 py-2.5 rounded-xl font-semibold cursor-pointer">
+            Launch Broadcast
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CREATE META TEMPLATE                                         -->
+  <!-- ===================================================================== -->
+  <div id="template-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 sm:p-8 border border-slate-100">
+      <div class="flex justify-between items-center mb-5">
+        <div>
+          <h3 class="font-outfit text-xl font-bold text-slate-900">Create Meta WhatsApp Template</h3>
+          <p class="text-xs text-slate-500">Submits directly to Meta WABA for approval (1–5 mins)</p>
+        </div>
+        <button onclick="closeModal('template-modal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Template Name</label>
+            <input type="text" value="morning_motivation_v1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-mono" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Category</label>
+            <select class="w-full border border-slate-200 rounded-xl px-3 py-2 font-medium">
+              <option>UTILITY (₹0.20)</option>
+              <option>MARKETING (₹0.95)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Body Text (Use {{1}}, {{2}} for variables)</label>
+          <textarea rows="3" class="w-full border border-slate-200 rounded-xl p-3">Good Morning {{1}}, today's update: {{2}}</textarea>
+        </div>
+
+        <div class="p-3 bg-amber-50/80 border border-amber-200/80 rounded-xl">
+          <label class="font-semibold text-amber-900 block mb-1">Mandatory Sample Values (For Meta Review)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" value="Gaurav" placeholder="{{1}} sample" class="border border-amber-200 rounded-lg px-2.5 py-1.5 bg-white" />
+            <input type="text" value="Stay consistent!" placeholder="{{2}} sample" class="border border-amber-200 rounded-lg px-2.5 py-1.5 bg-white" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button onclick="closeModal('template-modal')" class="px-5 py-2.5 rounded-xl border border-slate-200 font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button onclick="alert('Submitted to Meta for approval! Status: PENDING'); closeModal('template-modal');" class="orbit-btn-primary text-white px-6 py-2.5 rounded-xl font-semibold cursor-pointer">
+            Submit to Meta
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentTab = 'broadcasts';
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['broadcasts', 'automations', 'templates'].forEach((t) => {
+        const btn = document.getElementById('tab-' + t);
+        const view = document.getElementById('view-' + t);
+        if (t === tab) {
+          btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-indigo-600 shadow-sm flex items-center gap-2';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'px-4 py-2 rounded-xl text-sm font-medium transition text-slate-600 hover:text-slate-900 flex items-center gap-2';
+          view.classList.add('hidden');
+        }
+      });
+
+      const ctaText = document.getElementById('header-cta-text');
+      if (tab === 'templates') ctaText.textContent = 'Create Template';
+      else if (tab === 'automations') ctaText.textContent = 'New Automation';
+      else ctaText.textContent = 'Create Broadcast';
+    }
+
+    function handleHeaderCTA() {
+      if (currentTab === 'templates') openModal('template-modal');
+      else if (currentTab === 'automations') alert('Opens Automation Rule Builder!');
+      else openModal('broadcast-modal');
+    }
+
+    function openBroadcastWithTemplate(tplName) {
+      document.getElementById('bm-template').value = tplName;
+      recalculatePreview();
+      openModal('broadcast-modal');
+    }
+
+    function recalculatePreview() {
+      const mod = document.getElementById('bm-module').value;
+      const tplSelect = document.getElementById('bm-template');
+      const selectedOpt = tplSelect.options[tplSelect.selectedIndex];
+      const cat = selectedOpt?.getAttribute('data-category') || 'MARKETING';
+
+      const badge = document.getElementById('bm-category-badge');
+      if (cat === 'UTILITY') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+        badge.textContent = 'Utility • ₹0.20 / msg (Auto from Meta)';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/80';
+        badge.textContent = 'Marketing • ₹0.95 / msg (Auto from Meta)';
+      }
+
+      const counts = { Lead: 48, Account: 24, Deal: 19, 'custom:patients': 120 };
+      const count = counts[mod] || 48;
+      const rate = cat === 'UTILITY' ? 0.20 : 0.95;
+      const cost = (count * rate).toFixed(2);
+      document.getElementById('preview-summary').textContent = `${count} Valid Recipients (2 duplicates skipped)`;
+      document.getElementById('preview-cost').textContent = `₹${cost}`;
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

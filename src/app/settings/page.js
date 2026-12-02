@@ -4790,7 +4790,7 @@ export default function SettingsPage() {
                   <tbody>
                     {['Lead', 'Deal', 'Account', 'Task', 'Product', 'Whatsapp', 'Campaigns', ...customModules.map(m => m.name)].map(mod => (
                       <tr key={mod} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '0.75rem', fontWeight: 500 }}>{mod}</td>
+                        <td style={{ padding: '0.75rem', fontWeight: 500 }}>{mod === 'Campaigns' ? 'Outreach' : mod}</td>
                         {['view', 'create', 'edit', 'delete', 'export'].map(action => (
                           <td key={action} style={{ padding: '0.75rem', textAlign: 'center' }}>
                             <input

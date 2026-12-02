@@ -33,7 +33,7 @@ export default function WorkflowBuilder({ organizationId }) {
     setIsLoading(true);
     try {
       const token = await getAuthToken();
-      const res = await fetch('/api/workflows', {
+      const res = await fetch('/api/workflows?source=WEBHOOK_ENGINE', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -56,21 +56,21 @@ export default function WorkflowBuilder({ organizationId }) {
       alert("Name, Module, and Execution Timing are required.");
       return;
     }
-    
+
     try {
       const token = await getAuthToken();
       const method = selectedWorkflow.id ? 'PUT' : 'POST';
       const url = selectedWorkflow.id ? `/api/workflows?id=${selectedWorkflow.id}` : '/api/workflows';
-      
+
       const res = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(selectedWorkflow)
+        body: JSON.stringify({ ...selectedWorkflow, source: 'WEBHOOK_ENGINE' })
       });
-      
+
       if (res.ok) {
         setSelectedWorkflow(null);
         fetchWorkflows();
@@ -84,15 +84,15 @@ export default function WorkflowBuilder({ organizationId }) {
   };
 
   const handleDelete = async (id) => {
-    if(!confirm("Are you sure you want to delete this workflow?")) return;
+    if (!confirm("Are you sure you want to delete this workflow?")) return;
     try {
       const token = await getAuthToken();
       const res = await fetch(`/api/workflows?id=${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
-      if(res.ok) fetchWorkflows();
-    } catch(e) {
+      if (res.ok) fetchWorkflows();
+    } catch (e) {
       console.error(e);
     }
   };
@@ -114,7 +114,7 @@ return { success: true };`;
           <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>
             {selectedWorkflow.id ? 'Edit Workflow' : 'Create Workflow'}
           </h2>
-          <button 
+          <button
             onClick={() => setSelectedWorkflow(null)}
             style={{ background: 'none', border: '1px solid #cbd5e1', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' }}
           >
@@ -125,20 +125,20 @@ return { success: true };`;
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '2rem' }}>
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, fontSize: '0.875rem' }}>Workflow Name</label>
-            <input 
-              type="text" 
-              className="form-input" 
+            <input
+              type="text"
+              className="form-input"
               value={selectedWorkflow.name}
-              onChange={e => setSelectedWorkflow({...selectedWorkflow, name: e.target.value})}
+              onChange={e => setSelectedWorkflow({ ...selectedWorkflow, name: e.target.value })}
               placeholder="e.g. Validate VAT Number"
             />
           </div>
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, fontSize: '0.875rem' }}>Module</label>
-            <select 
+            <select
               className="form-input"
               value={selectedWorkflow.moduleType}
-              onChange={e => setSelectedWorkflow({...selectedWorkflow, moduleType: e.target.value})}
+              onChange={e => setSelectedWorkflow({ ...selectedWorkflow, moduleType: e.target.value })}
             >
               <option value="">Select a Module</option>
               <option value="Lead">Lead</option>
@@ -155,12 +155,12 @@ return { success: true };`;
           <div style={{ display: 'flex', gap: '1.5rem' }}>
             {['Created', 'Edited', 'CreatedOrEdited', 'Deleted'].map(evt => (
               <label key={evt} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input 
-                  type="radio" 
-                  name="recordEvent" 
+                <input
+                  type="radio"
+                  name="recordEvent"
                   value={evt}
                   checked={selectedWorkflow.recordEvent === evt}
-                  onChange={e => setSelectedWorkflow({...selectedWorkflow, recordEvent: e.target.value})}
+                  onChange={e => setSelectedWorkflow({ ...selectedWorkflow, recordEvent: e.target.value })}
                 />
                 {evt === 'CreatedOrEdited' ? 'Created or Edited' : evt}
               </label>
@@ -171,10 +171,10 @@ return { success: true };`;
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '2rem' }}>
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, fontSize: '0.875rem' }}>Trigger Category</label>
-            <select 
+            <select
               className="form-input"
               value={selectedWorkflow.triggerCategory}
-              onChange={e => setSelectedWorkflow({...selectedWorkflow, triggerCategory: e.target.value, triggerEvent: ''})}
+              onChange={e => setSelectedWorkflow({ ...selectedWorkflow, triggerCategory: e.target.value, triggerEvent: '' })}
             >
               <option value="">Select Category</option>
               <option value="BeforeSubmit">Before form submission</option>
@@ -184,10 +184,10 @@ return { success: true };`;
           </div>
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, fontSize: '0.875rem' }}>Specific Trigger</label>
-            <select 
+            <select
               className="form-input"
               value={selectedWorkflow.triggerEvent}
-              onChange={e => setSelectedWorkflow({...selectedWorkflow, triggerEvent: e.target.value})}
+              onChange={e => setSelectedWorkflow({ ...selectedWorkflow, triggerEvent: e.target.value })}
               disabled={!selectedWorkflow.triggerCategory}
             >
               <option value="">Select Trigger</option>
@@ -209,7 +209,7 @@ return { success: true };`;
               defaultLanguage="javascript"
               theme="vs-dark"
               value={selectedWorkflow.code}
-              onChange={(val) => setSelectedWorkflow({...selectedWorkflow, code: val})}
+              onChange={(val) => setSelectedWorkflow({ ...selectedWorkflow, code: val })}
               options={{
                 minimap: { enabled: false },
                 fontSize: 14,
@@ -230,11 +230,11 @@ return { success: true };`;
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Custom Workflows & Scripts</h2>
-        <button 
-          className="btn-primary" 
+        <button
+          className="btn-primary"
           style={{ padding: '0.5rem 1rem' }}
           onClick={() => setSelectedWorkflow({
-            name: '', moduleType: '', recordEvent: 'Created', 
+            name: '', moduleType: '', recordEvent: 'Created',
             triggerCategory: 'AfterSubmit', triggerEvent: 'Successful form submission',
             targetFields: [], code: defaultCode, isActive: true
           })}
@@ -264,13 +264,13 @@ return { success: true };`;
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <button 
+                <button
                   onClick={() => setSelectedWorkflow(wf)}
                   style={{ background: 'none', border: '1px solid #cbd5e1', padding: '0.4rem 0.75rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem' }}
                 >
                   Edit
                 </button>
-                <button 
+                <button
                   onClick={() => handleDelete(wf.id)}
                   style={{ background: 'none', border: '1px solid #ef4444', color: '#ef4444', padding: '0.4rem 0.75rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem' }}
                 >

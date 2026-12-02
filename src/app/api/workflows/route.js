@@ -7,8 +7,14 @@ export async function GET(req) {
     const user = await getAuthUser(req);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+    const { searchParams } = new URL(req.url);
+    const source = searchParams.get('source');
+
     const workflows = await prisma.workflowRule.findMany({
-      where: { organizationId: user.organizationId },
+      where: {
+        organizationId: user.organizationId,
+        ...(source ? { source } : {}),
+      },
       orderBy: { createdAt: 'desc' }
     });
 
@@ -36,7 +42,8 @@ export async function POST(req) {
         triggerEvent: body.triggerEvent,
         targetFields: body.targetFields || [],
         code: body.code,
-        isActive: body.isActive ?? true
+        isActive: body.isActive ?? true,
+        source: body.source || 'WEBHOOK_ENGINE'
       }
     });
 
@@ -66,7 +73,8 @@ export async function PUT(req) {
         triggerEvent: body.triggerEvent,
         targetFields: body.targetFields || [],
         code: body.code,
-        isActive: body.isActive ?? true
+        isActive: body.isActive ?? true,
+        ...(body.source ? { source: body.source } : {})
       }
     });
 

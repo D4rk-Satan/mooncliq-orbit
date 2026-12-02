@@ -11,7 +11,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { to, type = 'template', templateName = 'hello_world', textBody, category = 'UTILITY' } = await req.json();
+    const { to, type = 'template', templateName = 'hello_world', textBody, mediaUrl, fileName, category = 'UTILITY' } = await req.json();
 
     if (!to) {
       return NextResponse.json({ error: 'Recipient phone number is required' }, { status: 400 });
@@ -72,6 +72,20 @@ export async function POST(req) {
       messageData.type = 'text';
       messageData.text = { body: textBody };
       savedBodyText = textBody;
+    } else if (type === 'image') {
+      if (!mediaUrl) {
+        return NextResponse.json({ error: 'mediaUrl is required for image messages' }, { status: 400 });
+      }
+      messageData.type = 'image';
+      messageData.image = { link: mediaUrl, ...(textBody ? { caption: textBody } : {}) };
+      savedBodyText = textBody ? `[Image] ${textBody}` : '[Image]';
+    } else if (type === 'document') {
+      if (!mediaUrl) {
+        return NextResponse.json({ error: 'mediaUrl is required for document messages' }, { status: 400 });
+      }
+      messageData.type = 'document';
+      messageData.document = { link: mediaUrl, filename: fileName || 'document.pdf', ...(textBody ? { caption: textBody } : {}) };
+      savedBodyText = `[Document: ${fileName || 'document.pdf'}]`;
     }
 
     // 4. Send Message via Meta Graph API

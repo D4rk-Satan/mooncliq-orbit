@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mooncliq Orbit - WhatsApp Web CRM Live Demo</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-outfit {
+      font-family: 'Outfit', sans-serif;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* Authentic WhatsApp Doodle Pattern (Light Theme) */
+    .wa-authentic-doodle {
+      background-color: #efeae2;
+      background-image: url('./wa-doodle-light.png');
+      background-repeat: repeat;
+      background-size: 400px auto;
+    }
+
+    .bubble-out {
+      background-color: #d9fdd3;
+      border-radius: 8px 0px 8px 8px;
+    }
+    .bubble-in {
+      background-color: #ffffff;
+      border-radius: 0px 8px 8px 8px;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+  <!-- ================= TOP PRESENTATION HEADER ================= -->
+  <header class="bg-slate-950 border-b border-slate-800 text-white px-6 py-3 flex items-center justify-between shadow-md">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-white shadow-lg">
+        MO
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-outfit font-bold text-lg tracking-wide text-white">Mooncliq Orbit</h1>
+          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">WhatsApp Web + Account CRM</span>
+        </div>
+        <p class="text-xs text-slate-400">Authentic WhatsApp Doodle • 2-Tab Streamlined Design (Account Details | Deals & Contacts)</p>
+      </div>
+    </div>
+
+    <!-- Presentation Action Buttons & Status -->
+    <div class="flex items-center gap-4 text-xs">
+      <div class="hidden sm:flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-300">WABA: <strong class="text-emerald-400">Connected (+91 7016309253)</strong></span>
+      </div>
+
+      <!-- Toggle Connection Mode Button (For Demo) -->
+      <button onclick="toggleConnectionScreen()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg font-semibold transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+        <span id="conn-toggle-text">Demo: Show "Not Connected" Setup</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN APP CANVAS ================= -->
+  <main class="flex-1 p-2 sm:p-5 flex items-center justify-center">
+    
+    <div class="w-full max-w-[1440px] h-[850px] bg-white rounded-2xl shadow-2xl flex overflow-hidden border border-slate-700/60 relative">
+
+      <!-- ================= SCREEN 1: "NOT CONNECTED" ONBOARDING STATE ================= -->
+      <div id="not-connected-screen" class="hidden absolute inset-0 bg-slate-50 z-40 flex flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-[#00a884] flex items-center justify-center mx-auto mb-4 shadow-sm">
+            <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+          </div>
+          <h2 class="text-xl font-bold text-gray-900 mb-2">Connect Your WhatsApp Business Number</h2>
+          <p class="text-xs text-gray-500 mb-6 leading-relaxed">
+            Your organization has not connected a WhatsApp Cloud API number yet. Connect your official number to unlock multi-agent inbox, bulk broadcasts, and CRM sync.
+          </p>
+
+          <div class="space-y-3">
+            <button onclick="simulateConnectSuccess()" class="w-full py-3 bg-[#00a884] hover:bg-[#008f6f] text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              Connect with Meta Embedded Signup
+            </button>
+            <div class="text-[11px] text-gray-400">or enter credentials manually (Phone Number ID & Token)</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- ================= LEFT SIDEBAR: CHAT LIST ================= -->
+      <aside class="w-80 lg:w-88 flex-shrink-0 flex flex-col border-r border-gray-200 bg-white">
+        
+        <!-- Top Bar -->
+        <div class="h-16 bg-[#00a884] text-white px-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-white/20 border border-white/30 flex items-center justify-center font-bold text-sm shadow">
+              GK
+            </div>
+            <div>
+              <h2 class="font-bold text-sm leading-tight">Mooncliq Rep (John)</h2>
+              <span class="text-[11px] text-emerald-100 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-300"></span> Online
+              </span>
+            </div>
+          </div>
+          
+          <div class="flex items-center gap-1 text-emerald-100">
+            <button title="New Chat" class="p-2 hover:bg-white/10 rounded-full transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            </button>
+            <button title="Settings" class="p-2 hover:bg-white/10 rounded-full transition">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search Bar & Filter Chips -->
+        <div class="p-3 bg-gray-50 border-b border-gray-100 space-y-2">
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" placeholder="Search chats or company..." class="w-full pl-9 pr-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#00a884] focus:ring-1 focus:ring-[#00a884] transition" />
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto text-[11px] font-medium text-gray-600 no-scrollbar">
+            <button class="px-2.5 py-1 bg-[#00a884] text-white rounded-full flex-shrink-0">All</button>
+            <button class="px-2.5 py-1 bg-white border border-gray-200 rounded-full hover:bg-gray-100 transition flex-shrink-0 flex items-center gap-1">
+              Unread <span class="bg-[#00a884] text-white text-[9px] px-1.5 rounded-full font-bold">1</span>
+            </button>
+            <button class="px-2.5 py-1 bg-white border border-gray-200 rounded-full hover:bg-gray-100 transition flex-shrink-0">Accounts</button>
+            <button class="px-2.5 py-1 bg-white border border-gray-200 rounded-full hover:bg-gray-100 transition flex-shrink-0">Active</button>
+          </div>
+        </div>
+
+        <!-- Chat Items -->
+        <div class="flex-1 overflow-y-auto divide-y divide-gray-100">
+          
+          <!-- Lead 1: Active (Linked to TechVentures Pvt Ltd) -->
+          <div class="flex items-center gap-3 p-3 bg-gray-100 border-l-4 border-[#00a884] cursor-pointer">
+            <div class="relative">
+              <div class="w-11 h-11 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow">
+                GK
+              </div>
+              <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-baseline mb-0.5">
+                <h3 class="font-bold text-xs text-gray-900 truncate">Gaurav Kansara</h3>
+                <span class="text-[10px] text-[#00a884] font-semibold">11:42 AM</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <p class="text-xs text-gray-600 truncate flex items-center gap-1">
+                  <span class="text-blue-500 font-bold">✓✓</span>
+                  Awesome, please share the proposal PDF!
+                </p>
+                <span class="w-4 h-4 bg-[#00a884] text-white text-[9px] font-bold rounded-full flex items-center justify-center">1</span>
+              </div>
+              <div class="mt-1 flex items-center gap-1.5">
+                <span class="text-[9px] px-1.5 py-0.2 bg-blue-100 text-blue-800 rounded font-bold">🏢 TechVentures Pvt Ltd</span>
+                <span class="text-[9px] text-gray-500">Rev: ₹5.5 Cr</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lead 2 -->
+          <div class="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer transition">
+            <div class="w-11 h-11 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow">
+              RS
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-baseline mb-0.5">
+                <h3 class="font-semibold text-xs text-gray-800 truncate">Rahul Sharma</h3>
+                <span class="text-[10px] text-gray-400">Yesterday</span>
+              </div>
+              <p class="text-xs text-gray-500 truncate">Can we schedule a call tomorrow at 4 PM?</p>
+              <div class="mt-1 flex items-center gap-1.5">
+                <span class="text-[9px] px-1.5 py-0.2 bg-purple-100 text-purple-800 rounded font-bold">🏢 Apex Global</span>
+                <span class="text-[9px] text-gray-500">Rev: ₹12 Cr</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lead 3 -->
+          <div class="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer transition">
+            <div class="w-11 h-11 rounded-full bg-amber-600 text-white font-bold flex items-center justify-center text-sm shadow">
+              PV
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-baseline mb-0.5">
+                <h3 class="font-semibold text-xs text-gray-800 truncate">Priya Verma</h3>
+                <span class="text-[10px] text-gray-400">Monday</span>
+              </div>
+              <p class="text-xs text-gray-500 truncate">Brochure sent. Let me know if you need anything.</p>
+              <div class="mt-1 flex items-center gap-1.5">
+                <span class="text-[9px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold">🏢 InnovateX</span>
+                <span class="text-[9px] text-gray-500">Rev: ₹2.5 Cr</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- ================= CENTER: MAIN CHAT PANE (AUTHENTIC DOODLE BACKGROUND) ================= -->
+      <section class="flex-1 flex flex-col relative bg-[#efeae2]">
+        
+        <!-- Chat Top Bar -->
+        <div class="h-16 bg-white border-b border-gray-200 px-4 flex items-center justify-between z-10 shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shadow">
+              GK
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-bold text-gray-900 text-sm">Gaurav Kansara</h2>
+                <span class="text-[10px] px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded-full border border-blue-200 flex items-center gap-1">
+                  🏢 TechVentures Pvt Ltd
+                </span>
+                <span class="text-[10px] px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded-full border border-emerald-200">
+                  Status: Active
+                </span>
+              </div>
+              <div class="text-[11px] text-gray-500 flex items-center gap-2">
+                <span>+91 70163 09253</span>
+                <span>•</span>
+                <span class="text-emerald-600 font-semibold flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 24h WhatsApp Window: Open
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Header Right Actions -->
+          <div class="flex items-center gap-2">
+            <button onclick="openTemplateModal()" class="px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-700 rounded-lg text-xs font-semibold hover:bg-emerald-100 transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+              Send Template
+            </button>
+            <button onclick="toggleRightPanel()" title="Toggle Account Panel" class="p-2 text-gray-600 hover:text-emerald-600 hover:bg-gray-100 rounded-lg transition border border-gray-200 flex items-center gap-1 text-xs font-semibold">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+              <span id="panel-toggle-label">Hide Account Info</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Messages Area (AUTHENTIC WHATSAPP DOODLE SVG WALLPAPER) -->
+        <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 wa-authentic-doodle">
+          
+          <div class="flex justify-center my-2">
+            <span class="bg-white/95 backdrop-blur-sm text-gray-600 text-[10px] font-bold px-3 py-1 rounded-full shadow-sm border border-gray-200">
+              TODAY
+            </span>
+          </div>
+
+          <!-- Incoming Message -->
+          <div class="flex items-end gap-2">
+            <div class="bubble-in shadow-sm p-3 max-w-[75%] border border-gray-100 text-sm">
+              <p class="text-gray-800">Hi, I saw your ad on Facebook regarding Orbit CRM.</p>
+              <div class="text-[10px] text-gray-400 text-right mt-1">10:00 AM</div>
+            </div>
+          </div>
+
+          <!-- Outgoing Message -->
+          <div class="flex items-end justify-end gap-2">
+            <div class="bubble-out shadow-sm p-3 max-w-[75%] border border-emerald-200/60 text-sm">
+              <p class="text-gray-900">Hello Gaurav! Thanks for reaching out. How can I assist TechVentures Pvt Ltd today?</p>
+              <div class="text-[10px] text-emerald-800/80 text-right mt-1 flex items-center justify-end gap-1">
+                <span>10:05 AM</span>
+                <span class="text-blue-600 font-bold">✓✓</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Incoming Document PDF -->
+          <div class="flex items-end gap-2">
+            <div class="bubble-in shadow-sm p-2.5 max-w-[75%] border border-gray-100 text-sm">
+              <div class="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                <div class="w-10 h-10 bg-red-100 text-red-600 rounded flex items-center justify-center font-bold text-xs flex-shrink-0">
+                  PDF
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="font-semibold text-gray-800 text-xs truncate">TechVentures_Requirements_Spec.pdf</h4>
+                  <p class="text-[11px] text-gray-400">1.8 MB • 14 Pages</p>
+                </div>
+                <button class="p-2 text-gray-500 hover:text-emerald-600 rounded-full hover:bg-white transition">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                </button>
+              </div>
+              <p class="text-gray-800 mt-2 px-1">Awesome, please share the proposal PDF!</p>
+              <div class="text-[10px] text-gray-400 text-right mt-1 px-1">11:42 AM</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Popups: Attachment Menu & Emoji -->
+        <div id="attachment-menu" class="hidden absolute bottom-20 left-12 bg-white rounded-2xl shadow-2xl border border-gray-200 p-2 z-30 flex flex-col gap-1 w-52">
+          <button onclick="triggerFileSelect('Document')" class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-xl transition">
+            <span class="w-7 h-7 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center flex-shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            </span>
+            Document / PDF
+          </button>
+          <button onclick="triggerFileSelect('Photos & Videos')" class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-xl transition">
+            <span class="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </span>
+            Photos & Videos
+          </button>
+          <button onclick="openTemplateModal()" class="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-xl transition">
+            <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </span>
+            Meta Template
+          </button>
+        </div>
+
+        <div id="emoji-picker" class="hidden absolute bottom-20 left-4 bg-white rounded-2xl shadow-2xl border border-gray-200 p-3 z-30 w-64">
+          <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Emojis</div>
+          <div class="grid grid-cols-6 gap-2 text-xl text-center select-none">
+            <span onclick="addEmoji('👍')" class="hover:scale-125 transition cursor-pointer">👍</span>
+            <span onclick="addEmoji('😊')" class="hover:scale-125 transition cursor-pointer">😊</span>
+            <span onclick="addEmoji('🙏')" class="hover:scale-125 transition cursor-pointer">🙏</span>
+            <span onclick="addEmoji('🚀')" class="hover:scale-125 transition cursor-pointer">🚀</span>
+            <span onclick="addEmoji('🔥')" class="hover:scale-125 transition cursor-pointer">🔥</span>
+            <span onclick="addEmoji('🎉')" class="hover:scale-125 transition cursor-pointer">🎉</span>
+            <span onclick="addEmoji('🤝')" class="hover:scale-125 transition cursor-pointer">🤝</span>
+            <span onclick="addEmoji('💼')" class="hover:scale-125 transition cursor-pointer">💼</span>
+            <span onclick="addEmoji('📞')" class="hover:scale-125 transition cursor-pointer">📞</span>
+            <span onclick="addEmoji('✅')" class="hover:scale-125 transition cursor-pointer">✅</span>
+            <span onclick="addEmoji('💯')" class="hover:scale-125 transition cursor-pointer">💯</span>
+            <span onclick="addEmoji('⭐')" class="hover:scale-125 transition cursor-pointer">⭐</span>
+          </div>
+        </div>
+
+        <!-- Bottom Input Bar -->
+        <div class="bg-gray-100 px-4 py-3 flex items-center gap-2 border-t border-gray-200 relative">
+          <button id="emoji-btn" onclick="toggleEmojiPicker()" title="Emoji" class="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-200 rounded-full transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </button>
+          <button id="attach-btn" onclick="toggleAttachmentMenu()" title="Attach" class="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-200 rounded-full transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+          </button>
+
+          <div class="flex-1 relative">
+            <input 
+              id="chat-input"
+              type="text" 
+              placeholder="Type message (or / for quick response)..." 
+              oninput="handleInputChange(this.value)"
+              onkeydown="handleKeyDown(event)"
+              class="w-full bg-white px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#00a884] focus:ring-1 focus:ring-[#00a884] transition"
+            />
+          </div>
+
+          <div id="action-btn-container">
+            <button id="mic-btn" title="Voice Note" class="p-2.5 text-gray-600 hover:text-gray-900 hover:bg-gray-200 rounded-full transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+            </button>
+            <button id="send-btn" onclick="sendMessage()" title="Send" class="hidden p-2.5 bg-[#00a884] hover:bg-[#008f6f] text-white rounded-full transition shadow-md">
+              <svg class="w-5 h-5 transform rotate-45 -translate-x-0.5 translate-y-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= RIGHT PANEL: 2-TAB CLEAN DESIGN (ACCOUNT DETAILS | DEALS & CONTACTS) ================= -->
+      <aside id="right-panel" class="w-[410px] flex-shrink-0 border-l border-gray-200 bg-white flex flex-col transition-all duration-300">
+        
+        <!-- Only 2 Clean Tabs -->
+        <div class="h-14 border-b border-gray-200 bg-gray-50 flex items-center px-3 gap-1">
+          <button id="tab-btn-account" onclick="switchRightTab('account')" class="flex-1 py-2 text-xs font-bold text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            Account Details
+          </button>
+          <button id="tab-btn-deals" onclick="switchRightTab('deals')" class="flex-1 py-2 text-xs font-semibold text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Deals & Contacts
+          </button>
+        </div>
+
+        <!-- ================= TAB 1: CLEAN ACCOUNT DETAILS ================= -->
+        <div id="tab-content-account" class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+          
+          <!-- TOP ACCOUNT HEADER (accountName, status, stage, owner) -->
+          <div class="bg-gradient-to-tr from-slate-900 to-slate-800 text-white rounded-xl p-4 shadow-sm relative">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider block">Account Name</span>
+                <h3 class="font-bold text-base tracking-wide text-white">TechVentures Pvt Ltd</h3>
+                <p class="text-[11px] text-slate-300">Industry: <strong class="text-white">IT & SaaS Services</strong></p>
+              </div>
+              <span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded text-[10px] font-bold">
+                Active
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-700/60 text-[11px]">
+              <div>
+                <span class="text-[10px] text-slate-400 block">Account Owner</span>
+                <span class="font-bold text-slate-200">john13 (Sales Rep)</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 block">Stage</span>
+                <span class="font-bold text-emerald-400">Customer (Stage 4)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- PRIMARY METRICS (annualRevenue, teamSize) -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl">
+              <span class="text-[10px] font-semibold text-gray-500 uppercase block">Annual Revenue</span>
+              <span class="text-sm font-bold text-gray-900">₹5,50,00,000</span>
+              <span class="text-[10px] text-emerald-600 font-semibold block mt-0.5">₹5.5 Cr / year</span>
+            </div>
+
+            <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl">
+              <span class="text-[10px] font-semibold text-gray-500 uppercase block">Team Size</span>
+              <span class="text-sm font-bold text-gray-900">85 Employees</span>
+              <span class="text-[10px] text-gray-500 block mt-0.5">Enterprise Tier</span>
+            </div>
+          </div>
+
+          <!-- CONTACT INFO (contactPerson, primaryContact, email, website) -->
+          <div class="p-3.5 bg-white border border-gray-200 rounded-xl space-y-3">
+            <h4 class="font-bold text-gray-900 text-xs">Primary Contact Info</h4>
+
+            <div>
+              <span class="text-[10px] text-gray-400 font-medium block">Key Contact Person</span>
+              <div class="flex items-center justify-between mt-0.5">
+                <span class="font-bold text-gray-800 text-xs">Gaurav Kansara (CEO)</span>
+                <span class="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.2 rounded font-bold">In WhatsApp</span>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[10px] text-gray-400 font-medium block">Phone</span>
+              <span class="font-semibold text-gray-800 text-xs">+91 70163 09253</span>
+            </div>
+
+            <div>
+              <span class="text-[10px] text-gray-400 font-medium block">Email</span>
+              <a href="mailto:gaurav@techventures.io" class="font-semibold text-blue-600 hover:underline text-xs">gaurav@techventures.io</a>
+            </div>
+
+            <div>
+              <span class="text-[10px] text-gray-400 font-medium block">Website</span>
+              <a href="https://techventures.io" target="_blank" class="font-semibold text-blue-600 hover:underline text-xs flex items-center gap-1">
+                https://techventures.io
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              </a>
+            </div>
+
+            <div class="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+              <span class="text-gray-500">Last Activity:</span>
+              <span class="font-semibold text-gray-800">30 Nov 2026, 11:42 AM</span>
+            </div>
+          </div>
+
+          <!-- PARENT ACCOUNT -->
+          <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-[10px] text-gray-400 uppercase font-medium block">Parent Company</span>
+              <span class="font-bold text-gray-800 text-xs">TechVentures Global Holdings (UK)</span>
+            </div>
+            <span class="text-[10px] bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-bold border border-purple-200">Parent</span>
+          </div>
+
+        </div>
+
+        <!-- ================= TAB 2: DEALS & DIRECTLY UNDERNEATH CONTACTS ================= -->
+        <div id="tab-content-deals" class="hidden flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+          
+          <!-- SECTION 1: RELATED DEALS -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <h4 class="font-bold text-gray-900 text-xs uppercase tracking-wide">Active Deals Pipeline (2)</h4>
+              </div>
+              <button onclick="alert('Create Deal for TechVentures')" class="text-[#00a884] font-bold text-[11px] hover:underline">+ New Deal</button>
+            </div>
+
+            <div class="space-y-2">
+              <!-- Deal Item 1 -->
+              <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2 hover:bg-gray-100/70 transition cursor-pointer">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h5 class="font-bold text-gray-900 text-xs">Enterprise CRM Annual Renewal</h5>
+                    <span class="text-[10px] text-gray-500">Owner: john13 (Sales Rep)</span>
+                  </div>
+                  <span class="px-2 py-0.5 bg-purple-100 text-purple-800 font-bold rounded text-[10px]">Negotiation</span>
+                </div>
+                
+                <div class="flex items-center justify-between pt-1 border-t border-gray-200 text-[11px]">
+                  <span class="font-bold text-gray-900 text-sm">₹12,00,000</span>
+                  <span class="text-emerald-700 font-semibold">85% Probability</span>
+                </div>
+              </div>
+
+              <!-- Deal Item 2 -->
+              <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2 hover:bg-gray-100/70 transition cursor-pointer">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h5 class="font-bold text-gray-900 text-xs">Custom WhatsApp Cloud API Integration</h5>
+                    <span class="text-[10px] text-gray-500">Owner: Gaurav (Admin)</span>
+                  </div>
+                  <span class="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[10px]">Proposal Sent</span>
+                </div>
+                
+                <div class="flex items-center justify-between pt-1 border-t border-gray-200 text-[11px]">
+                  <span class="font-bold text-gray-900 text-sm">₹2,50,000</span>
+                  <span class="text-gray-500">Exp Close: 20 Dec 2026</span>
+                </div>
+              </div>
+
+              <!-- Pipeline Summary Pill -->
+              <div class="p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between">
+                <span class="font-semibold text-emerald-900">Total Deals Pipeline:</span>
+                <span class="font-bold text-emerald-700 text-sm">₹14,50,000</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: CONTACTS (DIRECTLY UNDERNEATH DEALS - NO SEPARATE TAB) -->
+          <div class="pt-3 border-t border-gray-200">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                <h4 class="font-bold text-gray-900 text-xs uppercase tracking-wide">Company Contacts & Persons (3)</h4>
+              </div>
+              <button onclick="alert('Add Contact to TechVentures')" class="text-[#00a884] font-bold text-[11px] hover:underline">+ Add Person</button>
+            </div>
+
+            <div class="space-y-2">
+              <!-- Contact 1: Gaurav Kansara (Active WhatsApp Chat) -->
+              <div class="p-2.5 bg-emerald-50/70 border border-emerald-300 rounded-xl flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-xs">
+                    GK
+                  </div>
+                  <div>
+                    <h5 class="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+                      Gaurav Kansara
+                      <span class="text-[9px] bg-emerald-600 text-white px-1.5 py-0.2 rounded font-bold">Active Chat</span>
+                    </h5>
+                    <span class="text-[10px] text-gray-500">CEO • Primary Decision Maker (+91 7016309253)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Contact 2: Rahul Sharma (CTO) -->
+              <div class="p-2.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between hover:bg-gray-100 transition">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
+                    RS
+                  </div>
+                  <div>
+                    <h5 class="font-bold text-gray-800 text-xs">Rahul Sharma</h5>
+                    <span class="text-[10px] text-gray-500">CTO • Tech Evaluator (+91 9876543210)</span>
+                  </div>
+                </div>
+                <button title="Start Chat" class="p-1.5 text-gray-500 hover:text-emerald-600 hover:bg-white rounded-full transition border border-gray-200">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+              </div>
+
+              <!-- Contact 3: Sneha Patel (Finance Head) -->
+              <div class="p-2.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between hover:bg-gray-100 transition">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-xs">
+                    SP
+                  </div>
+                  <div>
+                    <h5 class="font-bold text-gray-800 text-xs">Sneha Patel</h5>
+                    <span class="text-[10px] text-gray-500">Finance Head • sneha@techventures.io</span>
+                  </div>
+                </div>
+                <button title="Send Email" class="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-white rounded-full transition border border-gray-200">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </aside>
+
+    </div>
+
+  </main>
+
+  <!-- ================= MODAL: META TEMPLATE PICKER ================= -->
+  <div id="template-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-gray-100">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <h3 class="font-bold text-base text-gray-900">Send Meta WhatsApp Template</h3>
+          <p class="text-xs text-gray-500">Pre-approved utility & marketing broadcast templates</p>
+        </div>
+        <button onclick="closeTemplateModal()" class="text-gray-400 hover:text-gray-700">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="font-semibold text-gray-700 block mb-1">Select Approved Template</label>
+          <select id="tpl-select" onchange="updateTemplatePreview(this.value)" class="w-full border border-gray-300 rounded-lg p-2.5 text-xs focus:border-[#00a884] focus:outline-none">
+            <option value="welcome_intro">welcome_lead_intro (Utility - ₹0.20)</option>
+            <option value="proposal_followup">proposal_followup_reminder (Utility - ₹0.20)</option>
+            <option value="promo_black_friday">special_festive_offer (Marketing - ₹0.95)</option>
+          </select>
+        </div>
+
+        <div class="p-3.5 bg-emerald-50/60 rounded-xl border border-emerald-200 text-gray-800">
+          <span class="text-[10px] font-bold uppercase text-emerald-800 tracking-wider">Template Preview</span>
+          <p id="tpl-preview-text" class="mt-1 text-xs text-gray-700 leading-relaxed">
+            Hi <strong>Gaurav</strong>, thanks for your interest in Mooncliq Orbit CRM! We've assigned a dedicated sales manager to help TechVentures scale.
+          </p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeTemplateModal()" class="px-4 py-2 border border-gray-200 rounded-lg font-semibold text-gray-600 hover:bg-gray-50">Cancel</button>
+          <button onclick="sendSelectedTemplate()" class="px-4 py-2 bg-[#00a884] text-white rounded-lg font-semibold hover:bg-[#008f6f] shadow">Send Template</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-950 border-t border-slate-800 text-slate-500 text-xs py-2 px-6 text-center">
+    Mooncliq Orbit • Streamlined 2-Tab Architecture: [Account Details] &amp; [Deals &amp; Contacts Together]
+  </footer>
+
+  <!-- ================= LOGIC SCRIPT ================= -->
+  <script>
+    const input = document.getElementById('chat-input');
+    const micBtn = document.getElementById('mic-btn');
+    const sendBtn = document.getElementById('send-btn');
+    const attachmentMenu = document.getElementById('attachment-menu');
+    const emojiPicker = document.getElementById('emoji-picker');
+    const messagesContainer = document.getElementById('messages-container');
+    const templateModal = document.getElementById('template-modal');
+    const rightPanel = document.getElementById('right-panel');
+    const notConnectedScreen = document.getElementById('not-connected-screen');
+
+    // Right Tab Switcher: Only 2 Tabs (account vs deals)
+    function switchRightTab(tab) {
+      const tabs = ['account', 'deals'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const content = document.getElementById(`tab-content-${t}`);
+        if (t === tab) {
+          btn.className = 'flex-1 py-2 text-xs font-bold text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-1.5 transition';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'flex-1 py-2 text-xs font-semibold text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1.5 transition';
+          content.classList.add('hidden');
+        }
+      });
+    }
+
+    // Toggle Right Panel Visibility
+    function toggleRightPanel() {
+      rightPanel.classList.toggle('hidden');
+      const label = document.getElementById('panel-toggle-label');
+      label.textContent = rightPanel.classList.contains('hidden') ? 'Show Account Info' : 'Hide Account Info';
+    }
+
+    // Toggle Not-Connected Demo State
+    function toggleConnectionScreen() {
+      const isHidden = notConnectedScreen.classList.contains('hidden');
+      const toggleText = document.getElementById('conn-toggle-text');
+      if (isHidden) {
+        notConnectedScreen.classList.remove('hidden');
+        toggleText.textContent = 'Demo: Unlock Live WhatsApp Chat';
+      } else {
+        notConnectedScreen.classList.add('hidden');
+        toggleText.textContent = 'Demo: Show "Not Connected" Setup';
+      }
+    }
+
+    function simulateConnectSuccess() {
+      alert("🎉 WhatsApp Business Number (+91 7016309253) verified & connected via Meta Cloud API! Unlocking Live Inbox...");
+      toggleConnectionScreen();
+    }
+
+    // WhatsApp Chat Interactions
+    function toggleAttachmentMenu() {
+      emojiPicker.classList.add('hidden');
+      attachmentMenu.classList.toggle('hidden');
+    }
+
+    function toggleEmojiPicker() {
+      attachmentMenu.classList.add('hidden');
+      emojiPicker.classList.toggle('hidden');
+    }
+
+    function addEmoji(emoji) {
+      input.value += emoji;
+      handleInputChange(input.value);
+      input.focus();
+    }
+
+    function handleInputChange(val) {
+      if (val.trim().length > 0) {
+        micBtn.classList.add('hidden');
+        sendBtn.classList.remove('hidden');
+      } else {
+        micBtn.classList.remove('hidden');
+        sendBtn.classList.add('hidden');
+      }
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === 'Enter') {
+        sendMessage();
+      }
+    }
+
+    function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const msgWrapper = document.createElement('div');
+      msgWrapper.className = 'flex items-end justify-end gap-2 animate-fade-in';
+      msgWrapper.innerHTML = `
+        <div class="bubble-out shadow-sm p-3 max-w-[75%] border border-emerald-200/60 text-sm">
+          <p class="text-gray-900">${escapeHtml(text)}</p>
+          <div class="text-[10px] text-emerald-800/80 text-right mt-1 flex items-center justify-end gap-1">
+            <span>${timeStr}</span>
+            <span class="text-gray-400 font-bold tick-icon">✓</span>
+          </div>
+        </div>
+      `;
+
+      messagesContainer.appendChild(msgWrapper);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+      input.value = '';
+      handleInputChange('');
+      attachmentMenu.classList.add('hidden');
+      emojiPicker.classList.add('hidden');
+
+      setTimeout(() => {
+        const tick = msgWrapper.querySelector('.tick-icon');
+        if (tick) {
+          tick.className = 'text-blue-600 font-bold';
+          tick.textContent = '✓✓';
+        }
+      }, 900);
+    }
+
+    function triggerFileSelect(type) {
+      attachmentMenu.classList.add('hidden');
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const msgWrapper = document.createElement('div');
+      msgWrapper.className = 'flex items-end justify-end gap-2';
+
+      if (type === 'Document') {
+        msgWrapper.innerHTML = `
+          <div class="bubble-out shadow-sm p-2.5 max-w-[70%] border border-emerald-200/60 text-sm">
+            <div class="flex items-center gap-3 p-3 bg-white/80 border border-emerald-300 rounded-lg">
+              <div class="w-10 h-10 bg-purple-100 text-purple-600 rounded flex items-center justify-center font-bold text-xs flex-shrink-0">
+                PDF
+              </div>
+              <div class="flex-1 min-w-0">
+                <h4 class="font-semibold text-gray-800 text-xs truncate">TechVentures_Contract_Proposal.pdf</h4>
+                <p class="text-[11px] text-gray-500">2.4 MB • Sent via WhatsApp</p>
+              </div>
+            </div>
+            <div class="text-[10px] text-emerald-800/80 text-right mt-1 flex items-center justify-end gap-1 px-1">
+              <span>${timeStr}</span>
+              <span class="text-blue-600 font-bold">✓✓</span>
+            </div>
+          </div>
+        `;
+      } else {
+        msgWrapper.innerHTML = `
+          <div class="bubble-out shadow-sm p-2 max-w-[65%] border border-emerald-200/60 text-sm">
+            <div class="h-36 bg-gradient-to-tr from-cyan-600 to-blue-500 rounded-lg flex items-center justify-center text-white font-bold text-sm">
+              [Image: Dashboard_Preview.png]
+            </div>
+            <div class="text-[10px] text-emerald-800/80 text-right mt-1 flex items-center justify-end gap-1 px-1">
+              <span>${timeStr}</span>
+              <span class="text-blue-600 font-bold">✓✓</span>
+            </div>
+          </div>
+        `;
+      }
+
+      messagesContainer.appendChild(msgWrapper);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    function openTemplateModal() {
+      attachmentMenu.classList.add('hidden');
+      templateModal.classList.remove('hidden');
+    }
+
+    function closeTemplateModal() {
+      templateModal.classList.add('hidden');
+    }
+
+    function updateTemplatePreview(val) {
+      const p = document.getElementById('tpl-preview-text');
+      if (val === 'welcome_intro') {
+        p.innerHTML = "Hi <strong>Gaurav</strong>, thanks for your interest in Mooncliq Orbit CRM! We've assigned a dedicated sales manager to help TechVentures scale.";
+      } else if (val === 'proposal_followup') {
+        p.innerHTML = "Hi <strong>Gaurav</strong>, just following up regarding the TechVentures annual proposal sent earlier. Let us know when you'd like to schedule the kick-off call.";
+      } else {
+        p.innerHTML = "🎉 Exclusive Offer: Get 20% off on your Orbit WhatsApp automation license when you activate this week!";
+      }
+    }
+
+    function sendSelectedTemplate() {
+      closeTemplateModal();
+      const p = document.getElementById('tpl-preview-text').innerText;
+      input.value = p;
+      sendMessage();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>

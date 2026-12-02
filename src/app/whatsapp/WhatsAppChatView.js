@@ -1,25 +1,14 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
-// Sample mock leads with assigned ownership metadata
-const MOCK_LEADS = [
-  { id: '1', name: 'Gaurav (Test)', phone: '+917016309253', stage: 'Qualified', value: '₹5,00,000', unread: 2, lastMsg: 'I want to know about pricing.', time: '10:30 AM', avatar: 'G', isMyLead: true },
-  { id: '2', name: 'Boss', phone: '+917600898070', stage: 'Negotiation', value: '₹12,00,000', unread: 0, lastMsg: 'Can we schedule a call tomorrow?', time: 'Yesterday', avatar: 'RS', isMyLead: false },
-  { id: '3', name: 'Priya Verma', phone: '+919876543212', stage: 'New', value: '₹2,50,000', unread: 0, lastMsg: 'Please send the brochure.', time: 'Monday', avatar: 'PV', isMyLead: true },
+const QUICK_EMOJIS = ['👍', '😊', '🙏', '🚀', '🔥', '🎉', '🤝', '💼', '📞', '✅', '💯', '⭐'];
+
+const META_TEMPLATES = [
+  { name: 'hello_world', label: 'hello_world (Utility - ₹0.20)', category: 'UTILITY', preview: 'Welcome and congratulations!! This message demonstrates your ability to send a WhatsApp message notification from the Cloud API.' },
+  { name: 'welcome_lead_intro', label: 'welcome_lead_intro (Utility - ₹0.20)', category: 'UTILITY', preview: 'Hi there, thanks for your interest in Mooncliq Orbit CRM! Our team will reach out to you shortly.' },
+  { name: 'special_festive_offer', label: 'special_festive_offer (Marketing - ₹0.95)', category: 'MARKETING', preview: '🎉 Exclusive Offer: Activate your Orbit WhatsApp automation plan this week and get special onboarding support!' },
 ];
-
-const MOCK_CHATS = {
-  '1': [
-    { id: 'm1', sender: 'them', text: 'Hi, I saw your ad on Facebook.', time: '10:00 AM' },
-    { id: 'm2', sender: 'us', text: 'Hello Gaurav! Thanks for reaching out. How can I help you today?', time: '10:05 AM', status: 'read' },
-    { id: 'm3', sender: 'them', text: 'I want to know about pricing.', time: '10:30 AM' },
-  ],
-  '2': [
-    { id: 'm4', sender: 'us', text: 'Hi Rahul, here is the proposal you requested.', time: 'Yesterday 4:00 PM', status: 'read' },
-    { id: 'm5', sender: 'them', text: 'Can we schedule a call tomorrow?', time: 'Yesterday 5:30 PM' },
-  ]
-};
 
 export default function WhatsAppWebClone({ currentUser }) {
   // Check Admin / Manager rights
@@ -30,19 +19,60 @@ export default function WhatsAppWebClone({ currentUser }) {
     currentUser?.isSuperAdmin
   );
 
+  const [conversations, setConversations] = useState([]);
+  const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [chatViewMode, setChatViewMode] = useState('my_chats'); // 'my_chats' | 'all_chats'
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeLeadId, setActiveLeadId] = useState('1');
+  const [activeLeadId, setActiveLeadId] = useState(null);
   const [messageInput, setMessageInput] = useState('');
-  const [showContactInfo, setShowContactInfo] = useState(false);
-  const [localChats, setLocalChats] = useState(MOCK_CHATS);
+  const [showContactInfo, setShowContactInfo] = useState(true);
+  const [rightTab, setRightTab] = useState('account'); // 'account' | 'deals'
+  const [crmContext, setCrmContext] = useState({ account: null, lead: null, deals: [], contacts: [] });
+  const [isLoadingContext, setIsLoadingContext] = useState(false);
+  const [localChats, setLocalChats] = useState({});
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [showAttachMenu, setShowAttachMenu] = useState(false);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [selectedTemplateName, setSelectedTemplateName] = useState('hello_world');
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+
+  const imageInputRef = useRef(null);
+  const docInputRef = useRef(null);
+
+  useEffect(() => {
+    const loadConversations = async () => {
+      try {
+        const { fetchAuthSession } = await import('aws-amplify/auth');
+        const { tokens } = await fetchAuthSession();
+        if (!tokens) return;
+
+        const res = await fetch('/api/whatsapp/conversations', {
+          headers: { Authorization: `Bearer ${tokens.idToken.toString()}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const list = data.conversations || [];
+          setConversations(list);
+          setActiveLeadId(prev => prev || (list[0]?.id ?? null));
+        }
+      } catch (err) {
+        console.error('Failed to load conversations:', err);
+      } finally {
+        setIsLoadingChats(false);
+      }
+    };
+
+    loadConversations();
+    const interval = setInterval(loadConversations, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Filter leads based on toggle view mode (Normal reps always only see assigned)
-  const visibleLeads = MOCK_LEADS.filter(lead => {
+  const visibleLeads = conversations.filter(lead => {
     // Search query match
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matches = lead.name.toLowerCase().includes(q) || lead.phone.includes(q);
+      const matches = (lead.name || '').toLowerCase().includes(q) || (lead.phone || '').includes(q);
       if (!matches) return false;
     }
 
@@ -55,6 +85,50 @@ export default function WhatsAppWebClone({ currentUser }) {
 
   const activeLead = visibleLeads.find(l => l.id === activeLeadId) || visibleLeads[0];
   const activeChats = activeLead ? (localChats[activeLead.id] || []) : [];
+
+  // Fetch linked Account, Deals & Contacts for the active chat
+  useEffect(() => {
+    if (!activeLead?.phone) {
+      setCrmContext({ account: null, lead: null, deals: [], contacts: [] });
+      return;
+    }
+
+    const fetchContext = async () => {
+      setIsLoadingContext(true);
+      try {
+        const { fetchAuthSession } = await import('aws-amplify/auth');
+        const { tokens } = await fetchAuthSession();
+        if (!tokens) return;
+
+        const params = new URLSearchParams({
+          phone: activeLead.phone || '',
+          accountId: activeLead.accountId || '',
+          leadId: activeLead.leadId || '',
+        });
+
+        const res = await fetch(`/api/whatsapp/context?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${tokens.idToken.toString()}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setCrmContext({
+            account: data.account || null,
+            lead: data.lead || null,
+            deals: data.deals || [],
+            contacts: data.contacts || [],
+          });
+        }
+      } catch (err) {
+        console.error('Error fetching WhatsApp CRM context:', err);
+      } finally {
+        setIsLoadingContext(false);
+      }
+    };
+
+    fetchContext();
+  }, [activeLead?.id, activeLead?.phone, activeLead?.accountId, activeLead?.leadId]);
+
+
 
   // Fetch real-time chats from backend
   useEffect(() => {
@@ -107,9 +181,16 @@ export default function WhatsAppWebClone({ currentUser }) {
     setMessageInput('');
 
     try {
+      const { fetchAuthSession } = await import('aws-amplify/auth');
+      const { tokens } = await fetchAuthSession();
+      const headers = { 'Content-Type': 'application/json' };
+      if (tokens) {
+        headers['Authorization'] = `Bearer ${tokens.idToken.toString()}`;
+      }
+
       const res = await fetch('/api/whatsapp/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           to: activeLead.phone,
           type: 'text',
@@ -124,6 +205,119 @@ export default function WhatsAppWebClone({ currentUser }) {
     } catch (error) {
       console.error(error);
       alert("Error sending message");
+    }
+  };
+
+  const handleFileUpload = async (file, mediaType) => {
+    if (!file || !activeLead) return;
+    setShowAttachMenu(false);
+    setIsUploadingMedia(true);
+
+    try {
+      const { fetchAuthSession } = await import('aws-amplify/auth');
+      const { tokens } = await fetchAuthSession();
+      if (!tokens) throw new Error('Not authenticated');
+      const idToken = tokens.idToken.toString();
+
+      // 1. Get S3 Presigned URL
+      const presignRes = await fetch(
+        `/api/upload-url?file=${encodeURIComponent(file.name)}&fileType=${encodeURIComponent(file.type || 'application/octet-stream')}&folder=whatsapp`
+      );
+      if (!presignRes.ok) throw new Error('Failed to get upload URL');
+      const { uploadUrl, fileUrl } = await presignRes.json();
+
+      // 2. Upload file directly to S3
+      const uploadRes = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: file,
+      });
+      if (!uploadRes.ok) throw new Error('S3 upload failed');
+
+      // 3. Send via WhatsApp Cloud API
+      const sendRes = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          to: activeLead.phone,
+          type: mediaType,
+          mediaUrl: fileUrl,
+          fileName: file.name,
+        }),
+      });
+
+      if (!sendRes.ok) {
+        const errData = await sendRes.json();
+        throw new Error(errData.error || 'Failed to send media');
+      }
+
+      setLocalChats((prev) => ({
+        ...prev,
+        [activeLead.id]: [
+          ...(prev[activeLead.id] || []),
+          {
+            id: Date.now().toString(),
+            sender: 'us',
+            text: mediaType === 'image' ? `[Image: ${file.name}]` : `[Document: ${file.name}]`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            status: 'sent',
+          },
+        ],
+      }));
+    } catch (error) {
+      console.error('Media upload/send error:', error);
+      alert('Failed to send attachment: ' + error.message);
+    } finally {
+      setIsUploadingMedia(false);
+    }
+  };
+
+  const handleSendTemplate = async () => {
+    if (!activeLead) return;
+    const tpl = META_TEMPLATES.find((t) => t.name === selectedTemplateName) || META_TEMPLATES[0];
+
+    try {
+      const { fetchAuthSession } = await import('aws-amplify/auth');
+      const { tokens } = await fetchAuthSession();
+      if (!tokens) throw new Error('Not authenticated');
+
+      const res = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokens.idToken.toString()}`,
+        },
+        body: JSON.stringify({
+          to: activeLead.phone,
+          type: 'template',
+          templateName: tpl.name,
+          category: tpl.category,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to send template');
+
+      setLocalChats((prev) => ({
+        ...prev,
+        [activeLead.id]: [
+          ...(prev[activeLead.id] || []),
+          {
+            id: Date.now().toString(),
+            sender: 'us',
+            text: `[Template: ${tpl.name}]`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            status: 'sent',
+          },
+        ],
+      }));
+      setShowTemplateModal(false);
+    } catch (error) {
+      console.error('Template send error:', error);
+      alert('Failed to send template: ' + error.message);
     }
   };
 
@@ -185,7 +379,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                   transition: 'all 0.15s ease'
                 }}
               >
-                My Assigned ({MOCK_LEADS.filter(l => l.isMyLead).length})
+                My Assigned ({conversations.filter(l => l.isMyLead).length})
               </button>
 
               <button
@@ -203,7 +397,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                   transition: 'all 0.15s ease'
                 }}
               >
-                All Company Chats ({MOCK_LEADS.length})
+                All Company Chats ({conversations.length})
               </button>
             </div>
           )}
@@ -247,7 +441,9 @@ export default function WhatsAppWebClone({ currentUser }) {
                   <div style={{ flex: 1, borderBottom: (idx === visibleLeads.length - 1) ? 'none' : '1px solid #f2f2f2', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                       <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 500, color: '#111b21' }}>{lead.name}</h4>
-                      <span style={{ fontSize: '12px', color: lead.unread > 0 ? '#00a884' : '#667781' }}>{lead.time}</span>
+                      <span style={{ fontSize: '12px', color: lead.unread > 0 ? '#00a884' : '#667781' }}>
+                        {lead.lastMsgTime ? new Date(lead.lastMsgTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                      </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px' }}>
                       <p style={{ margin: 0, fontSize: '13px', color: '#667781', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>
@@ -266,7 +462,7 @@ export default function WhatsAppWebClone({ currentUser }) {
 
         {/* RIGHT PANE (Chat Canvas) */}
         {activeLead ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#efeae2', backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundSize: 'contain', backgroundRepeat: 'repeat' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#efeae2', backgroundImage: 'url("/wa-doodle-light.png")', backgroundSize: '400px auto', backgroundRepeat: 'repeat' }}>
 
             {/* Chat Header */}
             <header style={{ height: '59px', backgroundColor: '#f0f2f5', padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e9edef', zIndex: 10 }}>
@@ -283,12 +479,36 @@ export default function WhatsAppWebClone({ currentUser }) {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '20px', color: '#54656f' }}>
+              <div style={{ display: 'flex', gap: '10px', color: '#54656f', alignItems: 'center' }}>
+                <button
+                  onClick={() => setShowTemplateModal(true)}
+                  style={{
+                    border: '1px solid #6ee7b7',
+                    cursor: 'pointer',
+                    color: '#047857',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: '#ecfdf5'
+                  }}
+                >
+                  Send Template
+                </button>
                 <button
                   onClick={() => setShowContactInfo(!showContactInfo)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#54656f', fontSize: '13px', fontWeight: 600, padding: '4px 8px', borderRadius: '4px', backgroundColor: showContactInfo ? '#e2e8f0' : 'transparent' }}
+                  style={{
+                    border: '1px solid #d1d5db',
+                    cursor: 'pointer',
+                    color: showContactInfo ? '#00a884' : '#54656f',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: showContactInfo ? '#ecfdf5' : '#ffffff'
+                  }}
                 >
-                  Contact Info
+                  {showContactInfo ? 'Hide Account Info' : 'Show Account Info'}
                 </button>
               </div>
             </header>
@@ -324,11 +544,96 @@ export default function WhatsAppWebClone({ currentUser }) {
               </div>
             </div>
 
-            {/* Input Bar */}
-            <footer style={{ height: '62px', backgroundColor: '#f0f2f5', padding: '5px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {/* Input Bar with Emoji Picker & Attachment Clip */}
+            <footer style={{ position: 'relative', height: '62px', backgroundColor: '#f0f2f5', padding: '5px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {/* Hidden File Inputs */}
+              <input
+                ref={docInputRef}
+                type="file"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileUpload(file, 'document');
+                  e.target.value = '';
+                }}
+              />
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileUpload(file, 'image');
+                  e.target.value = '';
+                }}
+              />
+
+              {/* Floating Emoji Picker */}
+              {showEmojiPicker && (
+                <div style={{ position: 'absolute', bottom: '68px', left: '16px', backgroundColor: '#ffffff', borderRadius: '14px', boxShadow: '0 10px 25px rgba(0,0,0,0.15)', border: '1px solid #e5e7eb', padding: '12px', zIndex: 30, width: '240px' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', marginBottom: '8px' }}>Emojis</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '8px', textAlign: 'center', fontSize: '18px' }}>
+                    {QUICK_EMOJIS.map((emoji) => (
+                      <span
+                        key={emoji}
+                        onClick={() => setMessageInput((prev) => prev + emoji)}
+                        style={{ cursor: 'pointer', padding: '2px' }}
+                      >
+                        {emoji}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Floating Attachment Menu */}
+              {showAttachMenu && (
+                <div style={{ position: 'absolute', bottom: '68px', left: '54px', backgroundColor: '#ffffff', borderRadius: '14px', boxShadow: '0 10px 25px rgba(0,0,0,0.15)', border: '1px solid #e5e7eb', padding: '8px', zIndex: 30, width: '200px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <button
+                    onClick={() => docInputRef.current?.click()}
+                    style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 10px', border: 'none', background: 'transparent', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#334155', textAlign: 'left' }}
+                  >
+                    <span>📄</span> Document / PDF
+                  </button>
+                  <button
+                    onClick={() => imageInputRef.current?.click()}
+                    style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 10px', border: 'none', background: 'transparent', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#334155', textAlign: 'left' }}
+                  >
+                    <span>🖼️</span> Photos
+                  </button>
+                  <button
+                    onClick={() => { setShowAttachMenu(false); setShowTemplateModal(true); }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 10px', border: 'none', background: 'transparent', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#047857', textAlign: 'left' }}
+                  >
+                    <span>📋</span> Meta Template
+                  </button>
+                </div>
+              )}
+
+              {/* Emoji Button */}
+              <button
+                onClick={() => { setShowAttachMenu(false); setShowEmojiPicker((p) => !p); }}
+                title="Emojis"
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#54656f', padding: '8px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+              </button>
+
+              {/* Attachment Clip Button */}
+              <button
+                onClick={() => { setShowEmojiPicker(false); setShowAttachMenu((p) => !p); }}
+                disabled={isUploadingMedia}
+                title="Attach File"
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: isUploadingMedia ? '#00a884' : '#54656f', padding: '8px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+
               <input
                 type="text"
-                placeholder="Type a message"
+                placeholder={isUploadingMedia ? 'Uploading attachment...' : 'Type a message'}
                 value={messageInput}
                 onChange={(e) => setMessageInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleSendMessage() }}
@@ -349,35 +654,319 @@ export default function WhatsAppWebClone({ currentUser }) {
           </div>
         )}
 
-        {/* CONTACT INFO SLIDE-OUT */}
-        {showContactInfo && activeLead && (
-          <div style={{ width: '350px', backgroundColor: '#ffffff', borderLeft: '1px solid #e9edef', display: 'flex', flexDirection: 'column' }}>
-            <header style={{ height: '59px', backgroundColor: '#f0f2f5', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '20px' }}>
-              <button onClick={() => setShowContactInfo(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px' }}>✕</button>
-              <h3 style={{ margin: 0, fontSize: '16px', color: '#111b21', fontWeight: 500 }}>Contact Info</h3>
-            </header>
-            <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ width: '150px', height: '150px', borderRadius: '50%', overflow: 'hidden', marginBottom: '15px' }}>
-                <img src={`https://ui-avatars.com/api/?name=${activeLead.name.replace(' ', '+')}&background=random`} alt="Avatar Large" style={{ width: '100%', height: '100%' }} />
-              </div>
-              <h2 style={{ margin: '0 0 5px 0', fontSize: '20px', color: '#111b21' }}>{activeLead.name}</h2>
-              <span style={{ fontSize: '14px', color: '#667781' }}>{activeLead.phone}</span>
+        {/* RIGHT PANEL: 2-TAB ACCOUNT DETAILS & DEALS + CONTACTS */}
+        {showContactInfo && activeLead && (() => {
+          const acc = crmContext.account;
+          const leadInfo = crmContext.lead;
+          const deals = crmContext.deals || [];
+          const contacts = crmContext.contacts || [];
+          const totalPipeline = deals.reduce((sum, d) => sum + (Number(d.dealValue) || 0), 0);
 
-              <div style={{ width: '100%', marginTop: '30px', borderTop: '1px solid #f2f2f2', paddingTop: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '14px', color: '#111b21' }}>Stage</span>
-                  <span style={{ fontSize: '14px', color: '#00a884', fontWeight: 600 }}>{activeLead.stage}</span>
+          const formatINR = (val) => {
+            if (val === null || val === undefined || val === '') return '—';
+            return '₹' + Number(val).toLocaleString('en-IN');
+          };
+
+          return (
+            <aside style={{ width: '380px', flexShrink: 0, backgroundColor: '#ffffff', borderLeft: '1px solid #e9edef', display: 'flex', flexDirection: 'column', height: '100%' }}>
+              {/* 2-Tab Header */}
+              <div style={{ height: '54px', borderBottom: '1px solid #e5e7eb', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', padding: '0 12px', gap: '6px', flexShrink: 0 }}>
+                <button
+                  onClick={() => setRightTab('account')}
+                  style={{
+                    flex: 1, padding: '10px 6px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', border: 'none', background: 'transparent',
+                    color: rightTab === 'account' ? '#00a884' : '#64748b',
+                    borderBottom: rightTab === 'account' ? '2px solid #00a884' : '2px solid transparent'
+                  }}
+                >
+                  Account Details
+                </button>
+                <button
+                  onClick={() => setRightTab('deals')}
+                  style={{
+                    flex: 1, padding: '10px 6px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', border: 'none', background: 'transparent',
+                    color: rightTab === 'deals' ? '#00a884' : '#64748b',
+                    borderBottom: rightTab === 'deals' ? '2px solid #00a884' : '2px solid transparent'
+                  }}
+                >
+                  Deals &amp; Contacts ({deals.length})
+                </button>
+                <button
+                  onClick={() => setShowContactInfo(false)}
+                  title="Close Panel"
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', fontSize: '14px', padding: '6px' }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Panel Body */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '16px', fontSize: '12px' }}>
+                {isLoadingContext ? (
+                  <div style={{ textAlign: 'center', padding: '32px 12px', color: '#94a3b8' }}>
+                    Loading Account 360°...
+                  </div>
+                ) : rightTab === 'account' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    {/* Account Identity Card */}
+                    <div style={{ background: 'linear-gradient(135deg, #0f172a, #1e293b)', color: '#ffffff', borderRadius: '12px', padding: '16px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                        <div>
+                          <span style={{ fontSize: '10px', color: '#34d399', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block' }}>
+                            {acc ? 'Account Name' : 'Lead / Contact'}
+                          </span>
+                          <h3 style={{ margin: '2px 0 4px 0', fontSize: '15px', fontWeight: 700 }}>
+                            {acc?.accountName || activeLead.companyName || activeLead.name}
+                          </h3>
+                          <p style={{ margin: 0, fontSize: '11px', color: '#cbd5e1' }}>
+                            Industry: <strong style={{ color: '#ffffff' }}>{acc?.industry || 'Not specified'}</strong>
+                          </p>
+                        </div>
+                        <span style={{ padding: '2px 8px', backgroundColor: 'rgba(16, 185, 129, 0.2)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: '6px', fontSize: '10px', fontWeight: 700 }}>
+                          {acc?.status || activeLead.stage || 'Active'}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(148, 163, 184, 0.25)', fontSize: '11px' }}>
+                        <div>
+                          <span style={{ fontSize: '10px', color: '#94a3b8', display: 'block' }}>Owner</span>
+                          <span style={{ fontWeight: 700, color: '#e2e8f0' }}>{acc?.owner || leadInfo?.owner || activeLead.owner || 'Unassigned'}</span>
+                        </div>
+                        <div>
+                          <span style={{ fontSize: '10px', color: '#94a3b8', display: 'block' }}>Stage</span>
+                          <span style={{ fontWeight: 700, color: '#34d399' }}>{acc?.stage?.name || leadInfo?.stage?.name || activeLead.stage || '—'}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Metrics Row: annualRevenue & teamSize */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      <div style={{ padding: '12px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+                        <span style={{ fontSize: '10px', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Annual Revenue</span>
+                        <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{formatINR(acc?.annualRevenue)}</span>
+                      </div>
+                      <div style={{ padding: '12px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+                        <span style={{ fontSize: '10px', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Team Size</span>
+                        <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                          {acc?.teamSize ? `${acc.teamSize} Employees` : '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Primary Contact Info */}
+                    <div style={{ padding: '14px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <h4 style={{ margin: 0, fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Primary Contact Info</h4>
+
+                      <div>
+                        <span style={{ fontSize: '10px', color: '#94a3b8', display: 'block' }}>Key Contact Person</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px' }}>
+                          <span style={{ fontWeight: 700, color: '#1e293b' }}>{acc?.contactPerson || activeLead.name}</span>
+                          <span style={{ fontSize: '9px', backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>In WhatsApp</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '10px', color: '#94a3b8', display: 'block' }}>Phone</span>
+                        <span style={{ fontWeight: 600, color: '#1e293b' }}>{acc?.primaryContact || activeLead.phone}</span>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '10px', color: '#94a3b8', display: 'block' }}>Email</span>
+                        <span style={{ fontWeight: 600, color: '#2563eb' }}>{acc?.email || leadInfo?.email || '—'}</span>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '10px', color: '#94a3b8', display: 'block' }}>Website</span>
+                        {acc?.website ? (
+                          <a href={acc.website.startsWith('http') ? acc.website : `https://${acc.website}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600, color: '#2563eb', textDecoration: 'none' }}>
+                            {acc.website} ↗
+                          </a>
+                        ) : (
+                          <span style={{ color: '#64748b' }}>—</span>
+                        )}
+                      </div>
+
+                      <div style={{ paddingTop: '8px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                        <span style={{ color: '#64748b' }}>Last Activity:</span>
+                        <span style={{ fontWeight: 600, color: '#1e293b' }}>
+                          {(acc?.lastActivityDate || leadInfo?.lastActivityDate)
+                            ? new Date(acc?.lastActivityDate || leadInfo?.lastActivityDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                            : '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Parent Account */}
+                    {acc?.parentAccount && (
+                      <div style={{ padding: '12px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <span style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600, display: 'block' }}>Parent Company</span>
+                          <span style={{ fontWeight: 700, color: '#1e293b' }}>{acc.parentAccount}</span>
+                        </div>
+                        <span style={{ fontSize: '10px', backgroundColor: '#f5f3ff', color: '#6d28d9', padding: '2px 8px', borderRadius: '6px', fontWeight: 700, border: '1px solid #ddd6fe' }}>Parent</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* TAB 2: DEALS & CONTACTS TOGETHER */
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                    {/* Section 1: Active Deals */}
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                          Active Deals ({deals.length})
+                        </span>
+                      </div>
+
+                      {deals.length === 0 ? (
+                        <div style={{ padding: '12px', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px', color: '#64748b', textAlign: 'center' }}>
+                          No deals linked yet.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {deals.map((deal) => (
+                            <div key={deal.id} style={{ padding: '12px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                                <div>
+                                  <div style={{ fontWeight: 700, color: '#0f172a' }}>{deal.dealName || 'Untitled Deal'}</div>
+                                  <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>Owner: {deal.owner || 'Unassigned'}</div>
+                                </div>
+                                <span style={{ padding: '2px 8px', backgroundColor: '#f3e8ff', color: '#6b21a8', borderRadius: '6px', fontSize: '10px', fontWeight: 700 }}>
+                                  {deal.stage?.name || 'Open'}
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #e2e8f0' }}>
+                                <span style={{ fontWeight: 700, fontSize: '13px', color: '#0f172a' }}>{formatINR(deal.dealValue)}</span>
+                                {deal.probability !== null && deal.probability !== undefined && (
+                                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#047857' }}>{deal.probability}% Probability</span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+
+                          <div style={{ padding: '10px 12px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontWeight: 600, color: '#065f46' }}>Total Deals Pipeline:</span>
+                            <span style={{ fontWeight: 700, fontSize: '13px', color: '#047857' }}>{formatINR(totalPipeline)}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Section 2: Company Contacts & Persons (Directly Underneath Deals) */}
+                    <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                          Company Contacts ({contacts.length})
+                        </span>
+                      </div>
+
+                      {contacts.length === 0 ? (
+                        <div style={{ padding: '12px', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px', color: '#64748b', textAlign: 'center' }}>
+                          No other company contacts linked.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {contacts.map((c) => {
+                            const cName = c.fullName || [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || c.phone || 'Contact';
+                            const isCurrentChat = activeLead.leadId === c.id || (c.phone && activeLead.phone?.endsWith(c.phone.slice(-10)));
+                            return (
+                              <div
+                                key={c.id}
+                                style={{
+                                  padding: '10px 12px',
+                                  backgroundColor: isCurrentChat ? '#ecfdf5' : '#f8fafc',
+                                  border: isCurrentChat ? '1px solid #6ee7b7' : '1px solid #e2e8f0',
+                                  borderRadius: '10px',
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: '8px'
+                                }}
+                              >
+                                <div style={{ minWidth: 0 }}>
+                                  <div style={{ fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <span style={{ truncate: true }}>{cName}</span>
+                                    {isCurrentChat && (
+                                      <span style={{ fontSize: '9px', backgroundColor: '#00a884', color: '#ffffff', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                                        Active Chat
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>
+                                    {c.phone || c.email || 'No contact info'}
+                                  </div>
+                                </div>
+                                {!isCurrentChat && c.phone && (
+                                  <button
+                                    onClick={() => {
+                                      const found = conversations.find((conv) => conv.leadId === c.id);
+                                      if (found) setActiveLeadId(found.id);
+                                    }}
+                                    title="Switch to Chat"
+                                    style={{ border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#00a884', borderRadius: '6px', padding: '4px 8px', fontSize: '10px', fontWeight: 700, cursor: 'pointer' }}
+                                  >
+                                    Chat
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          );
+        })()}
+
+      </main>
+
+      {/* META TEMPLATE PICKER MODAL */}
+      {showTemplateModal && activeLead && (() => {
+        const activeTpl = META_TEMPLATES.find((t) => t.name === selectedTemplateName) || META_TEMPLATES[0];
+        return (
+          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', maxWidth: '460px', width: '100%', padding: '24px', boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Send Meta WhatsApp Template</h3>
+                  <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>Recipient: {activeLead.name} ({activeLead.phone})</p>
                 </div>
-                <div style={{ marginTop: '15px', display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '14px', color: '#111b21' }}>Deal Value</span>
-                  <span style={{ fontSize: '14px', color: '#111b21', fontWeight: 600 }}>{activeLead.value}</span>
-                </div>
+                <button onClick={() => setShowTemplateModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '16px', color: '#64748b' }}>✕</button>
+              </div>
+
+              <div style={{ marginBottom: '14px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>Select Approved Template</label>
+                <select
+                  value={selectedTemplateName}
+                  onChange={(e) => setSelectedTemplateName(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', outline: 'none' }}
+                >
+                  {META_TEMPLATES.map((t) => (
+                    <option key={t.name} value={t.name}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ padding: '12px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '10px', marginBottom: '16px' }}>
+                <span style={{ fontSize: '10px', fontWeight: 700, color: '#065f46', textTransform: 'uppercase' }}>Template Preview</span>
+                <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#1e293b', lineHeight: 1.5 }}>{activeTpl.preview}</p>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button onClick={() => setShowTemplateModal(false)} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: '#ffffff', fontSize: '12px', fontWeight: 600, color: '#475569', cursor: 'pointer' }}>
+                  Cancel
+                </button>
+                <button onClick={handleSendTemplate} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', backgroundColor: '#00a884', fontSize: '12px', fontWeight: 600, color: '#ffffff', cursor: 'pointer' }}>
+                  Send Template
+                </button>
               </div>
             </div>
           </div>
-        )}
-
-      </main>
+        );
+      })()}
     </div>
   );
 }

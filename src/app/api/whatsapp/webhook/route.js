@@ -58,6 +58,90 @@ export async function POST(req) {
               console.log('⚠️ Organization not found in DB!');
             }
           }
+
+          // 3. Handle Meta Delivery Statuses (sent -> delivered -> read -> failed)
+          if (Array.isArray(change.value.statuses)) {
+            const STATUS_RANK = { sent: 1, delivered: 2, read: 3, failed: 4 };
+
+            for (const st of change.value.statuses) {
+              const wamid = st.id;
+              const nextStatus = st.status;
+              if (!wamid || !nextStatus) continue;
+
+              const existing = await prisma.chatMessage.findUnique({
+                where: { id: wamid },
+                select: { id: true, status: true, body: true, campaignId: true },
+              });
+
+              if (!existing) continue;
+
+              const currentRank = STATUS_RANK[existing.status] || 0;
+              const nextRank = STATUS_RANK[nextStatus] || 0;
+              if (nextRank <= currentRank) continue;
+
+              const errObj = Array.isArray(st.errors) ? st.errors[0] : null;
+              const errDetail = errObj
+                ? `${errObj.code || ''} ${errObj.title || errObj.message || 'Delivery failed'}`.trim()
+                : '';
+
+              await prisma.chatMessage.update({
+                where: { id: wamid },
+                data: {
+                  status: nextStatus,
+                  ...(nextStatus === 'failed' && errDetail && !existing.body.includes('[Meta Error:')
+                    ? { body: `${existing.body} [Meta Error: ${errDetail}]` }
+                    : {}),
+                },
+              });
+
+              // Sync async failure back to Campaign counters if applicable
+              if (nextStatus === 'failed' && existing.campaignId && existing.status !== 'failed') {
+                await prisma.campaign.update({
+                  where: { id: existing.campaignId },
+                  data: {
+                    failedCount: { increment: 1 },
+                    ...(existing.status === 'sent' ? { successCount: { decrement: 1 } } : {}),
+                  },
+                });
+              }
+            }
+          }
+
+          // 4. Handle WhatsApp Coexistence Echoes (messages sent from mobile WhatsApp Business App)
+          const echoes = change.value?.message_echoes || (change.field === 'smb_message_echoes' ? change.value?.messages : null);
+          if (Array.isArray(echoes) && echoes.length > 0) {
+            const org = await prisma.organization.findFirst({
+              where: { whatsappPhoneNumberId: phoneNumberId }
+            }) || await prisma.organization.findFirst();
+
+            if (org) {
+              for (const echo of echoes) {
+                const recipientPhone = String(echo.to || '').replace(/[^0-9]/g, '');
+                if (!recipientPhone) continue;
+
+                const echoBody = echo.text?.body || `[${echo.type || 'media'} via Business App]`;
+                const echoId = echo.id || undefined;
+
+                if (echoId) {
+                  const exists = await prisma.chatMessage.findUnique({ where: { id: echoId }, select: { id: true } });
+                  if (exists) continue;
+                }
+
+                await prisma.chatMessage.create({
+                  data: {
+                    ...(echoId ? { id: echoId } : {}),
+                    organizationId: org.id,
+                    direction: 'outbound',
+                    toPhone: recipientPhone,
+                    fromPhone: phoneNumberId || String(echo.from || 'business_app'),
+                    body: echoBody,
+                    status: 'sent',
+                    cost: 0,
+                  }
+                });
+              }
+            }
+          }
         }
       }
       return NextResponse.json({ success: true }, { status: 200 });

@@ -1,6 +1,47 @@
+import crypto from "crypto";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 import prisma from "./prisma";
 import { getDefaultBlueprintData } from '@/utils/blueprintDefaults';
+
+const INTERNAL_TOKEN_PREFIX = "orbit_internal_";
+
+function getInternalSecret() {
+  return process.env.INTERNAL_API_SECRET || process.env.CRON_SECRET || "mooncliq-default-cron-secret-2026";
+}
+
+/**
+ * Mint a short-lived, org-scoped HMAC-SHA256 token for internal automation/cron runs.
+ */
+export function mintInternalOrgToken(organizationId, ttlMs = 5 * 60 * 1000) {
+  if (!organizationId) return "";
+  const payloadB64 = Buffer.from(
+    JSON.stringify({ organizationId, exp: Date.now() + ttlMs }),
+    "utf8"
+  ).toString("base64url");
+  const sig = crypto.createHmac("sha256", getInternalSecret()).update(payloadB64).digest("base64url");
+  return `${INTERNAL_TOKEN_PREFIX}${payloadB64}.${sig}`;
+}
+
+function verifyInternalOrgToken(token) {
+  if (!token || !token.startsWith(INTERNAL_TOKEN_PREFIX)) return null;
+  const raw = token.slice(INTERNAL_TOKEN_PREFIX.length);
+  const parts = raw.split(".");
+  if (parts.length !== 2) return null;
+
+  const [payloadB64, sig] = parts;
+  const expectedSig = crypto.createHmac("sha256", getInternalSecret()).update(payloadB64).digest("base64url");
+  const sigBuf = Buffer.from(sig, "utf8");
+  const expectedBuf = Buffer.from(expectedSig, "utf8");
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+
+  const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+  if (!parsed?.organizationId || !parsed?.exp || Date.now() > parsed.exp) {
+    return null;
+  }
+  return parsed.organizationId;
+}
 
 // Simple in-memory cache for user profiles
 // Next.js API routes run in a Node.js process, so this Map persists across requests for a while.
@@ -28,6 +69,23 @@ export async function getAuthUser(request) {
     const token = authHeader.split(" ")[1];
     if (!token) {
       throw new Error("Malformed Authorization header");
+    }
+
+    // Check short-lived org-scoped internal automation token
+    if (token.startsWith(INTERNAL_TOKEN_PREFIX)) {
+      const orgId = verifyInternalOrgToken(token);
+      if (!orgId) return null;
+      const org = await prisma.organization.findUnique({ where: { id: orgId } });
+      if (!org) return null;
+      return {
+        id: "system-automation",
+        email: "automation@mooncliq.internal",
+        name: "System Automation",
+        organizationId: org.id,
+        isSuperAdmin: true,
+        organization: org,
+        profile: { name: "Admin", canAccessSettings: true, permissions: {} },
+      };
     }
 
     // Verify token

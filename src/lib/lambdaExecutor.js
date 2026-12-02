@@ -2,6 +2,7 @@ import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
 import vm from 'vm';
 import prisma from './prisma';
 import { orbitSdkSource } from './orbitSdk';
+import { mintInternalOrgToken } from './auth';
 
 let lambdaClient = null;
 try {
@@ -23,7 +24,12 @@ const sdkCode = orbitSdkSource;
  */
 export async function runScriptInLambda(code, context) {
   context.apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-  context.token = context.token || 'internal-service-token';
+  const orgId = context.organizationId || context.record?.organizationId;
+  if ((!context.token || context.token === 'internal-service-token') && orgId) {
+    context.token = mintInternalOrgToken(orgId);
+  } else {
+    context.token = context.token || 'internal-service-token';
+  }
 
   const finalCode = `${sdkCode}\n\n${code}`;
 

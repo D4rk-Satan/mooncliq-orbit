@@ -55,7 +55,8 @@ const orbit = {
     return res.json();
   },
 
-  async sendWhatsApp(to, { templateName = 'hello_world', textBody, type = 'template' } = {}) {
+  async sendWhatsApp(to, { templateName = 'hello_world', textBody, type = 'template', category = 'UTILITY', mediaUrl, fileName } = {}) {
+    const resolvedType = mediaUrl ? type : (textBody && type === 'template' ? 'text' : type);
     const res = await fetch(\`\${context.apiUrl}/api/whatsapp/send\`, {
       method: 'POST',
       headers: { 
@@ -64,17 +65,14 @@ const orbit = {
       },
       body: JSON.stringify({
         to,
-        type: textBody ? 'text' : type,
+        type: resolvedType,
         templateName,
-        textBody
+        textBody,
+        category,
+        mediaUrl,
+        fileName
       })
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Failed to send WhatsApp message');
-    }
-    return res.json();
-  },
 
   async notifyUser(targetUser, { title, message, type = 'info', actionUrl } = {}) {
     const res = await fetch(\`\${context.apiUrl}/api/notifications\`, {
@@ -116,6 +114,38 @@ const orbit = {
       body: JSON.stringify(filters)
     });
     if (!res.ok) throw new Error('Failed to aggregate records');
+    return res.json();
+  },
+
+    async getAudience(targetModule = 'Lead', customFilters = [], category = 'MARKETING') {
+    const res = await fetch(\`\${context.apiUrl}/api/campaigns/preview\`, {
+      method: 'POST',
+      headers: {
+        Authorization: \`Bearer \${context.token}\`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ targetModule, customFilters, category })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to resolve outreach audience');
+    }
+    return res.json();
+  },
+
+  async launchOutreach({ name, targetModule = 'Lead', customFilters = [], templateBody, category = 'MARKETING' }) {
+    const res = await fetch(\`\${context.apiUrl}/api/campaigns\`, {
+      method: 'POST',
+      headers: {
+        Authorization: \`Bearer \${context.token}\`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ name, targetModule, customFilters, templateBody, category })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to launch outreach campaign');
+    }
     return res.json();
   },
 

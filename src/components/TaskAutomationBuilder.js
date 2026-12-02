@@ -39,7 +39,7 @@ export default function TaskAutomationBuilder({ organizationId }) {
     setIsLoading(true);
     try {
       const token = await getAuthToken();
-      const res = await fetch('/api/workflows', {
+      const res = await fetch('/api/workflows?source=TASK_AUTOMATION', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -76,6 +76,7 @@ export default function TaskAutomationBuilder({ organizationId }) {
         },
         body: JSON.stringify({
           ...selectedWorkflow,
+          source: 'TASK_AUTOMATION',
           recordEvent: selectedWorkflow.triggerCategory === 'Scheduled' ? 'None' : selectedWorkflow.recordEvent
         })
       });

@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { deductBalance } from '@/lib/billingUtils';
 import { pushToSQS } from '@/lib/sqsUtils';
 import { getMessageCost } from '@/lib/pricingConfig';
+import { resolveTargetAudience } from '@/lib/campaignAudience';
 
 export async function POST(request) {
   try {
@@ -18,55 +19,13 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Missing campaign details' }, { status: 400 });
     }
 
-    // 1. Fetch Target Records based on customFilters
-    const filter = { organizationId: session.organizationId, AND: [], OR: [] };
-    
-    // Parse custom filters: [{ logic, field, operator, value }]
-    if (customFilters && Array.isArray(customFilters)) {
-      customFilters.forEach((f, idx) => {
-        if (!f.field || !f.value) return;
-        
-        let condition = {};
-        if (f.field === 'tag') {
-          // Prisma relation filter for tags
-          condition = { tags: { some: { name: { equals: f.value, mode: 'insensitive' } } } };
-        } else {
-          // Standard lead fields (firstName, stageId, etc.)
-          if (f.operator === 'contains') {
-             condition = { [f.field]: { contains: f.value, mode: 'insensitive' } };
-          } else if (f.operator === 'equals') {
-             condition = { [f.field]: f.value };
-          } else if (f.operator === 'not_equals') {
-             condition = { [f.field]: { not: f.value } };
-          }
-        }
-
-        if (idx === 0 || f.logic === 'AND') {
-          filter.AND.push(condition);
-        } else if (f.logic === 'OR') {
-          filter.OR.push(condition);
-        }
-      });
-    }
-    
-    // Cleanup empty arrays so Prisma doesn't complain
-    if (filter.AND.length === 0) delete filter.AND;
-    if (filter.OR.length === 0) delete filter.OR;
-    
-    // In reality you might filter by tags or other criteria. 
-    // Here we fetch leads or accounts
-    const model = targetModule === 'Account' ? prisma.account : prisma.lead;
-    const records = await model.findMany({
-      where: filter,
-      select: { id: true, [targetModule === 'Account' ? 'companyName' : 'firstName']: true, phone: true }
-    });
-
-    // Filter records with valid phone numbers
-    const validLeads = records.filter(l => l.phone && l.phone.length > 8);
-    const totalLeads = validLeads.length;
+    // 1. Resolve, normalize, and deduplicate target audience (Lead, Account, Deal, or CustomModule)
+    const audience = await resolveTargetAudience(session.organizationId, targetModule, customFilters);
+    const validLeads = audience.validRecipients;
+    const totalLeads = audience.validCount;
 
     if (totalLeads === 0) {
-      return NextResponse.json({ error: 'No valid leads found in the target audience' }, { status: 400 });
+      return NextResponse.json({ error: 'No valid phone numbers found in the target audience' }, { status: 400 });
     }
 
     // 2. Calculate Cost dynamically via Strategy B (Marketing: ₹0.95, Utility: ₹0.20)
@@ -85,22 +44,21 @@ export async function POST(request) {
         organizationId: session.organizationId,
         name,
         templateBody,
-        targetStageId: 'custom-query',
+        targetStageId: String(targetModule),
         estimatedCost,
         totalLeads,
         status: 'PROCESSING'
       }
     });
 
-    // 5. Push to SQS
-    // Prepare the messages
-    const messages = validLeads.map(lead => ({
+    // 5. Push deduplicated messages to SQS
+    const messages = validLeads.map(recipient => ({
       campaignId: campaign.id,
       organizationId: session.organizationId,
-      leadId: lead.id,
-      toPhone: lead.phone,
+      leadId: recipient.id,
+      toPhone: recipient.phone,
       templateBody,
-      variables: { name: lead.firstName }
+      variables: { name: recipient.name }
     }));
 
     // Async push so we don't block the request if there are thousands

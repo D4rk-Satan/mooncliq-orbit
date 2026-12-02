@@ -52,7 +52,7 @@ export default function CampaignsPage() {
 
   // Agar WhatsApp API setup nahi hai to Setup Prompt dikhayenge
   if (!isConfigured) {
-    return <WhatsAppSetupPrompt moduleName="Campaigns" />;
+    return <WhatsAppSetupPrompt moduleName="Outreach" />;
   }
 
   return (
