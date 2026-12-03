@@ -147,9 +147,16 @@ export async function resolveTargetAudience(organizationId, targetModule = 'Lead
     }));
   }
 
+  const optOuts = await prisma.whatsAppOptOut.findMany({
+    where: { organizationId },
+    select: { phone: true },
+  });
+  const optedOutSet = new Set(optOuts.map((o) => cleanDigits(o.phone).slice(-10)).filter(Boolean));
+
   const totalRecords = rawItems.length;
   let invalidSkipped = 0;
   let duplicatesRemoved = 0;
+  let optedOutSkipped = 0;
   const seenKeys = new Set();
   const validRecipients = [];
 
@@ -160,6 +167,10 @@ export async function resolveTargetAudience(organizationId, targetModule = 'Lead
       continue;
     }
     const dedupeKey = digits.slice(-10);
+    if (optedOutSet.has(dedupeKey)) {
+      optedOutSkipped++;
+      continue;
+    }
     if (seenKeys.has(dedupeKey)) {
       duplicatesRemoved++;
       continue;
@@ -177,6 +188,7 @@ export async function resolveTargetAudience(organizationId, targetModule = 'Lead
     validCount: validRecipients.length,
     invalidSkipped,
     duplicatesRemoved,
+    optedOutSkipped,
     validRecipients,
   };
 }

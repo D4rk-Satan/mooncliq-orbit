@@ -142,6 +142,39 @@ export async function POST(req) {
               }
             }
           }
+
+          // 5. Handle Meta Marketing Opt-In / Opt-Out Preferences (user_preferences)
+          const userPrefs = change.value?.user_preferences;
+          if (Array.isArray(userPrefs) && userPrefs.length > 0) {
+            const org = await prisma.organization.findFirst({
+              where: { whatsappPhoneNumberId: phoneNumberId }
+            }) || await prisma.organization.findFirst();
+
+            if (org) {
+              for (const pref of userPrefs) {
+                const digits = String(pref.wa_id || '').replace(/[^0-9]/g, '');
+                if (digits.length < 10) continue;
+                const phoneKey = digits.slice(-10);
+                const action = String(pref.value || '').toLowerCase();
+
+                if (action === 'stop') {
+                  await prisma.whatsAppOptOut.upsert({
+                    where: { organizationId_phone: { organizationId: org.id, phone: phoneKey } },
+                    update: { reason: pref.detail || pref.category || 'stop' },
+                    create: {
+                      organizationId: org.id,
+                      phone: phoneKey,
+                      reason: pref.detail || pref.category || 'stop',
+                    },
+                  });
+                } else if (action === 'resume') {
+                  await prisma.whatsAppOptOut.deleteMany({
+                    where: { organizationId: org.id, phone: phoneKey },
+                  });
+                }
+              }
+            }
+          }
         }
       }
       return NextResponse.json({ success: true }, { status: 200 });

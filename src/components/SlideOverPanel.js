@@ -48,7 +48,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
           const list = await res.json();
           const map = {};
           list.forEach(u => {
-            const latestNick = u.nickname || u.profile?.nickname || u.name || u.email?.split('@')[0] || u.email;
+            const latestNick = u.nickname || u.name || u.email?.split('@')[0] || u.email;
             if (u.id) map[u.id] = latestNick;
             if (u.email) {
               map[u.email] = latestNick;
@@ -61,10 +61,6 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
             if (u.nickname) {
               map[u.nickname] = latestNick;
               map[u.nickname.toLowerCase()] = latestNick;
-            }
-            if (u.profile?.nickname) {
-              map[u.profile.nickname] = latestNick;
-              map[u.profile.nickname.toLowerCase()] = latestNick;
             }
           });
           setUsersMap(map);

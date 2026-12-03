@@ -32,10 +32,12 @@ export async function POST(request) {
     const ratePerMessage = getMessageCost(category || 'MARKETING');
     const estimatedCost = Math.round((totalLeads * ratePerMessage) * 100) / 100;
 
-    // 3. Deduct Wallet Balance Upfront
-    const deductionSuccess = await deductBalance(session.organizationId, estimatedCost, `Campaign: ${name} (${totalLeads} msgs @ ₹${ratePerMessage})`);
-    if (!deductionSuccess) {
-      return NextResponse.json({ error: 'Insufficient wallet balance.' }, { status: 402 }); // Payment Required
+    // 3. Deduct Wallet Balance Upfront (skipped when estimatedCost is 0 in tech_provider mode)
+    if (estimatedCost > 0) {
+      const deductionSuccess = await deductBalance(session.organizationId, estimatedCost, `Campaign: ${name} (${totalLeads} msgs @ ₹${ratePerMessage})`);
+      if (!deductionSuccess) {
+        return NextResponse.json({ error: 'Insufficient wallet balance.' }, { status: 402 }); // Payment Required
+      }
     }
 
     // 4. Create Campaign Record

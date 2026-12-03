@@ -320,15 +320,17 @@ const UserInput = ({ field, value, onChange }) => {
     fetchUsers();
   }, []);
 
-  // Value agar User ID ho, toh us user ka Nickname dhoond lo
-  const matchedUser = users.find(u =>
-    u.id === value ||
-    u.email === value ||
-    (u.nickname && u.nickname.toLowerCase() === String(value).toLowerCase()) ||
-    (u.profile?.nickname && u.profile.nickname.toLowerCase() === String(value).toLowerCase()) ||
-    (u.name && u.name.toLowerCase() === String(value).toLowerCase())
-  );
-  const resolvedValue = matchedUser ? (matchedUser.nickname || matchedUser.profile?.nickname || matchedUser.name || matchedUser.email) : (value || '');
+  const rawVal = value ? String(value).trim() : '';
+  const valLower = rawVal.toLowerCase();
+
+  // Strict priority matching: id -> email -> nickname -> name (never shared profile.nickname)
+  const matchedUser = rawVal
+    ? (users.find(u => u.id === rawVal) ||
+       users.find(u => u.email && u.email.toLowerCase() === valLower) ||
+       users.find(u => u.nickname && u.nickname.toLowerCase() === valLower) ||
+       users.find(u => u.name && u.name.toLowerCase() === valLower))
+    : null;
+  const resolvedValue = matchedUser ? (matchedUser.nickname || matchedUser.name || matchedUser.email) : rawVal;
 
   return (
     <div className="form-group">
@@ -347,12 +349,12 @@ const UserInput = ({ field, value, onChange }) => {
       >
         <option value="" disabled>
           {loading ? "Loading users..." : `Select ${field.label}`}
-          {value && !matchedUser && !loading && (
-            <option value={value}>{value}</option>
-          )}
         </option>
+        {rawVal && !matchedUser && !loading && (
+          <option value={rawVal}>{rawVal}</option>
+        )}
         {users.map((u) => {
-          const userVal = u.nickname || u.profile?.nickname || u.name || u.email;
+          const userVal = u.nickname || u.name || u.email;
           return (
             <option key={u.id || u.email} value={userVal}>
               {userVal}

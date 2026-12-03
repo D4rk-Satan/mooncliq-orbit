@@ -177,14 +177,16 @@ export async function processCampaignBatch(campaignId) {
       const ratePerMessage = getMessageCost('MARKETING');
       const refundAmount = Math.round((updatedCampaign.failedCount * ratePerMessage) * 100) / 100;
 
-      await addFundsToWallet(
-        org.id,
-        refundAmount,
-        `Refund: ${updatedCampaign.failedCount} failed messages for Campaign "${campaign.name}"`,
-        `refund_cmp_${campaign.id}`
-      );
+      if (refundAmount > 0) {
+        await addFundsToWallet(
+          org.id,
+          refundAmount,
+          `Refund: ${updatedCampaign.failedCount} failed messages for Campaign "${campaign.name}"`,
+          `refund_cmp_${campaign.id}`
+        );
 
-      console.log(`[Auto-Refund] Credited ₹${refundAmount} back to Org ${org.id} for ${updatedCampaign.failedCount} failed messages.`);
+        console.log(`[Auto-Refund] Credited ₹${refundAmount} back to Org ${org.id} for ${updatedCampaign.failedCount} failed messages.`);
+      }
     }
   }
 

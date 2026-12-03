@@ -96,6 +96,32 @@ export async function POST(req) {
       } catch (subErr) {
         console.warn('[Embedded Signup] Webhook subscription warning:', subErr);
       }
+
+      // 4.5 Optional: Auto-attach Partner Credit Line when configured (Model A / BSP)
+      const creditLineId = process.env.META_CREDIT_LINE_ID;
+      const partnerToken = process.env.META_PARTNER_SYSTEM_TOKEN;
+      if (creditLineId && partnerToken) {
+        try {
+          const currency = process.env.META_CREDIT_LINE_CURRENCY || 'INR';
+          const attachRes = await fetch(
+            `https://graph.facebook.com/v21.0/${creditLineId}/whatsapp_credit_sharing_and_attach?waba_id=${encodeURIComponent(wabaId)}&waba_currency=${encodeURIComponent(currency)}`,
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${partnerToken}`
+              }
+            }
+          );
+          const attachData = await attachRes.json();
+          if (attachRes.ok) {
+            console.log(`[Embedded Signup] Attached Credit Line ${creditLineId} to WABA: ${wabaId}`);
+          } else {
+            console.warn('[Embedded Signup] Credit Line attach warning:', attachData);
+          }
+        } catch (creditErr) {
+          console.warn('[Embedded Signup] Credit Line attach error:', creditErr);
+        }
+      }
     }
 
     // 5. Update Organization in Database

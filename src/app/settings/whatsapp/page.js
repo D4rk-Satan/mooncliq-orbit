@@ -73,7 +73,7 @@ export default function WhatsAppSettings() {
         appId: process.env.NEXT_PUBLIC_META_APP_ID || '1794882205026181',
         cookie: true,
         xfbml: true,
-        version: 'v19.0'
+        version: 'v27.0'
       });
     };
 
@@ -124,8 +124,8 @@ export default function WhatsAppSettings() {
       response_type: 'code',
       override_default_response_type: true,
       extras: {
-        feature: 'whatsapp_embedded_signup',
-        version: 2
+        version: 'v3',
+        featureType: 'whatsapp_business_app_onboarding'
       }
     };
 

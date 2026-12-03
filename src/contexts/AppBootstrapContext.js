@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { fetchAuthSession } from 'aws-amplify/auth';
+import { Hub } from 'aws-amplify/utils';
 
 const AppBootstrapContext = createContext(null);
 
@@ -9,6 +10,7 @@ const CACHE_KEY = 'mooncliq_bootstrap_cache';
 const COOKIE_KEY = 'mooncliq_bootstrap_ssr';
 
 const defaultUserInfo = {
+  id: "",
   orgName: "...",
   email: "",
   nickname: "User",
@@ -96,6 +98,7 @@ export function AppBootstrapProvider({ children, initialData = null }) {
         const user = bootstrap.user;
 
         const formattedUserInfo = {
+          id: user.id || "",
           orgName: user.organization?.name || "",
           email: user.email || "",
           nickname: user.nickname || user.name || "User",
@@ -146,6 +149,21 @@ export function AppBootstrapProvider({ children, initialData = null }) {
 
   useEffect(() => {
     refreshBootstrap();
+
+    const unsubscribe = Hub.listen('auth', ({ payload }) => {
+      if (payload.event === 'signedOut') {
+        serverBootstrapData = null;
+        try {
+          localStorage.removeItem(CACHE_KEY);
+          document.cookie = `${COOKIE_KEY}=; path=/; max-age=0; SameSite=Lax`;
+        } catch {}
+        emitChange();
+      } else if (payload.event === 'signedIn') {
+        refreshBootstrap();
+      }
+    });
+
+    return () => unsubscribe();
   }, [refreshBootstrap]);
 
   return (

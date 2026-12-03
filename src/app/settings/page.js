@@ -23,6 +23,7 @@ import {
   Search, Sliders, Code2, Users, CreditCard, MessageSquare, ChevronRight, ArrowLeft
 } from 'lucide-react';
 import GlobalLoader from "../../components/ui/GlobalLoader";
+import ComingSoonView from "../../components/ui/ComingSoonView";
 import toast from 'react-hot-toast';
 
 
@@ -4058,9 +4059,17 @@ export default function SettingsPage() {
                     </div>
                   )}
 
-                  {/* BILLING TAB */}
+                  {/* BILLING TAB (Plug & Play mode shows ComingSoonView; set NEXT_PUBLIC_WHATSAPP_BILLING_MODE=bsp_credit_line to revive WalletDashboard) */}
                   {currentView === 'billing' && (
-                    <WalletDashboard />
+                    process.env.NEXT_PUBLIC_WHATSAPP_BILLING_MODE === 'bsp_credit_line' ? (
+                      <WalletDashboard />
+                    ) : (
+                      <ComingSoonView
+                        moduleName="Wallet & Billing"
+                        subtitle="Coming Soon!"
+                        description="Direct Meta Billing is currently active for your WhatsApp Business Account. Unified Razorpay Wallet recharges, automated passbook statements, and credit-line billing inside Mooncliq CRM are coming very soon."
+                      />
+                    )
                   )}
 
                   {/* PROFILE SETTINGS TAB */}

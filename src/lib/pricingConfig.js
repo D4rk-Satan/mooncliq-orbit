@@ -19,12 +19,19 @@ export const WHATSAPP_CUSTOMER_RATES = {
   SERVICE: 0.00,         // Free for incoming customer support replies (within 24h)
 };
 
+// 'tech_provider' = Plug & Play (clients pay Meta directly via Card/UPI; ₹0 Orbit wallet deduction)
+// 'bsp_credit_line' = Full Orbit Wallet billing via Mooncliq BSP Credit Line
+export const WHATSAPP_BILLING_MODE = process.env.WHATSAPP_BILLING_MODE || 'tech_provider';
+
 /**
  * Returns the cost to charge customer based on message or template category.
  * @param {string} category - 'UTILITY' | 'MARKETING' | 'AUTHENTICATION' | 'SERVICE'
  * @returns {number} Cost in INR
  */
 export function getMessageCost(category = 'UTILITY') {
+  if (WHATSAPP_BILLING_MODE !== 'bsp_credit_line') {
+    return 0;
+  }
   const normalizedCategory = (category || 'UTILITY').toUpperCase().trim();
   return WHATSAPP_CUSTOMER_RATES[normalizedCategory] ?? WHATSAPP_CUSTOMER_RATES.UTILITY;
 }

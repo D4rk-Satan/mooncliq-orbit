@@ -505,3 +505,15 @@ model Notification {
   @@index([organizationId, userEmail, isRead])
   @@index([createdAt])
 }
+
+model WhatsAppOptOut {
+  id             String   @id @default(uuid())
+  organizationId String
+  phone          String   // Normalized last-10 digits for consistent matching
+  reason         String?  // e.g., 'stop' from Meta user_preferences
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, phone])
+  @@index([organizationId])
+}
