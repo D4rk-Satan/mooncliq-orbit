@@ -295,11 +295,9 @@ const TextInput = ({ field, value, onChange, onBlur }) => {
 };
 
 // --- NAYA USER INPUT COMPONENT YAHAN START ---
-let cachedUsers = null;
-
 const UserInput = ({ field, value, onChange }) => {
-  const [users, setUsers] = useState(cachedUsers || []);
-  const [loading, setLoading] = useState(!cachedUsers);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   React.useEffect(() => {
     const fetchUsers = async () => {
@@ -311,7 +309,6 @@ const UserInput = ({ field, value, onChange }) => {
         });
         if (res.ok) {
           const data = await res.json();
-          cachedUsers = data;
           setUsers(data);
         }
       } catch (error) {
@@ -350,6 +347,9 @@ const UserInput = ({ field, value, onChange }) => {
       >
         <option value="" disabled>
           {loading ? "Loading users..." : `Select ${field.label}`}
+          {value && !matchedUser && !loading && (
+            <option value={value}>{value}</option>
+          )}
         </option>
         {users.map((u) => {
           const userVal = u.nickname || u.profile?.nickname || u.name || u.email;

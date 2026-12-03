@@ -222,6 +222,7 @@ export const PATCH = withPermission('Settings', 'manageUsers', async (request, u
     if (profileId !== undefined) updateData.profileId = profileId || null;
     if (name !== undefined) updateData.name = name ? name.trim() : null;
     if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl || null;
+    let oldNickname = null;
     if (nickname !== undefined) {
       const cleanNick = nickname ? nickname.trim().toLowerCase() : null;
       if (cleanNick) {
@@ -237,6 +238,12 @@ export const PATCH = withPermission('Settings', 'manageUsers', async (request, u
           return NextResponse.json({ error: `Nickname "${cleanNick}" is already taken.` }, { status: 400 });
         }
       }
+
+      const existingUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { nickname: true }
+      });
+      oldNickname = existingUser?.nickname || null;
       updateData.nickname = cleanNick;
     }
 
@@ -256,6 +263,34 @@ export const PATCH = withPermission('Settings', 'manageUsers', async (request, u
         }
       }
     });
+
+    // Cascade new nickname to existing CRM records (Lead, Deal, Task, CustomRecord)
+    if (updateData.nickname && oldNickname && oldNickname.toLowerCase() !== updateData.nickname.toLowerCase()) {
+      const newNick = updateData.nickname;
+      await Promise.all([
+        prisma.lead.updateMany({
+          where: { organizationId: user.organizationId, owner: { equals: oldNickname, mode: 'insensitive' } },
+          data: { owner: newNick }
+        }),
+        prisma.deal.updateMany({
+          where: { organizationId: user.organizationId, owner: { equals: oldNickname, mode: 'insensitive' } },
+          data: { owner: newNick }
+        }),
+        prisma.task.updateMany({
+          where: { organizationId: user.organizationId, owner: { equals: oldNickname, mode: 'insensitive' } },
+          data: { owner: newNick }
+        }),
+        prisma.task.updateMany({
+          where: { organizationId: user.organizationId, assignedBy: { equals: oldNickname, mode: 'insensitive' } },
+          data: { assignedBy: newNick }
+        }),
+        prisma.customRecord.updateMany({
+          where: { organizationId: user.organizationId, owner: { equals: oldNickname, mode: 'insensitive' } },
+          data: { owner: newNick }
+        })
+      ]);
+    }
+
     clearUserCache(userId);
     return NextResponse.json(updatedUser);
   } catch (error) {

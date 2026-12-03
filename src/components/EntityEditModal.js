@@ -86,7 +86,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
 
   useEffect(() => {
     if (isOpen && entity) {
-      let initialData = { ...entity, customData: { ...(entity.customData || {}) } };
+      let initialData = getSanitizedEntityData(entity);
       // If entity has individual address fields but no address JSON, construct it
       if (!initialData.address && (initialData.street || initialData.city || initialData.state || initialData.zipCode)) {
         initialData.address = JSON.stringify({
