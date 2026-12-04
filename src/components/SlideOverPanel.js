@@ -134,7 +134,12 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
 
     try {
       const parsed = JSON.parse(lead.notes);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.map(n => ({
+          ...n,
+          author: (n.authorEmail && usersMap[n.authorEmail.toLowerCase()]) || (n.author && usersMap[n.author]) || n.author
+        }));
+      }
       return [{ id: 'legacy-1', text: String(lead.notes), author: fallbackAuthor, createdAt: lead.updatedAt || lead.createdAt || new Date().toISOString() }];
     } catch (e) {
       return [{ id: 'legacy-1', text: String(lead.notes), author: fallbackAuthor, createdAt: lead.updatedAt || lead.createdAt || new Date().toISOString() }];
@@ -145,7 +150,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
     if (!newNoteText.trim() || isSavingNote || !lead?.id) return;
     setIsSavingNote(true);
 
-    const authorName = currentUser?.profile?.nickname || currentUser?.profile?.name || currentUser?.name || currentUser?.email?.split('@')[0] || 'User';
+    const authorName = currentUser?.nickname || currentUser?.name || currentUser?.email?.split('@')[0] || 'User';
 
     const currentNotes = getTimelineNotes();
     const newEntry = {
