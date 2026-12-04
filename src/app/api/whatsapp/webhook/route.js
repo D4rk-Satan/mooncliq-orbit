@@ -19,6 +19,14 @@ export async function GET(req) {
   }
 }
 
+// Strict tenant lookup by Meta Phone Number ID (never fall back to random first org)
+async function resolveOrgByPhoneId(phoneNumberId) {
+  if (!phoneNumberId) return null;
+  return prisma.organization.findFirst({
+    where: { whatsappPhoneNumberId: String(phoneNumberId) }
+  });
+}
+
 // 2. POST request - Meta ispar customers ke naye messages bhejta hai
 export async function POST(req) {
   try {
@@ -36,10 +44,7 @@ export async function POST(req) {
             const senderPhone = message.from;
             const messageText = message.text?.body || '[Non-text message]';
 
-            // 1. Ek default Organization dhoondhte hain (Local DB ke liye)
-            const org = await prisma.organization.findFirst({
-              where: { whatsappPhoneNumberId: phoneNumberId }
-            }) || await prisma.organization.findFirst(); // Agar Phone ID se nahi mili toh pehli Org le lo
+            const org = await resolveOrgByPhoneId(phoneNumberId);
 
             if (org) {
               // 2. Message ko Database (ChatMessage table) me save kar do
@@ -55,7 +60,7 @@ export async function POST(req) {
               });
               console.log(`✅ Message saved in DB from: ${senderPhone}`);
             } else {
-              console.log('⚠️ Organization not found in DB!');
+              console.warn(`⚠️ [Webhook] No organization matched phoneNumberId: ${phoneNumberId}`);
             }
           }
 
@@ -110,9 +115,7 @@ export async function POST(req) {
           // 4. Handle WhatsApp Coexistence Echoes (messages sent from mobile WhatsApp Business App)
           const echoes = change.value?.message_echoes || (change.field === 'smb_message_echoes' ? change.value?.messages : null);
           if (Array.isArray(echoes) && echoes.length > 0) {
-            const org = await prisma.organization.findFirst({
-              where: { whatsappPhoneNumberId: phoneNumberId }
-            }) || await prisma.organization.findFirst();
+            const org = await resolveOrgByPhoneId(phoneNumberId);
 
             if (org) {
               for (const echo of echoes) {
@@ -146,9 +149,7 @@ export async function POST(req) {
           // 5. Handle Meta Marketing Opt-In / Opt-Out Preferences (user_preferences)
           const userPrefs = change.value?.user_preferences;
           if (Array.isArray(userPrefs) && userPrefs.length > 0) {
-            const org = await prisma.organization.findFirst({
-              where: { whatsappPhoneNumberId: phoneNumberId }
-            }) || await prisma.organization.findFirst();
+            const org = await resolveOrgByPhoneId(phoneNumberId);
 
             if (org) {
               for (const pref of userPrefs) {
