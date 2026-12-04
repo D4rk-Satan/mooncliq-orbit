@@ -82,6 +82,29 @@ export async function POST(req) {
       if (phoneData?.data?.length > 0) {
         phoneNumberId = phoneData.data[0].id;
         displayPhoneNumber = phoneData.data[0].display_phone_number;
+
+        // 3.5 Auto-register phone number on Cloud API so status moves from Offline -> Connected
+        try {
+          const regRes = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/register`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              pin: process.env.META_DEFAULT_2FA_PIN || '000000'
+            })
+          });
+          const regData = await regRes.json();
+          if (regRes.ok) {
+            console.log(`[Embedded Signup] Phone ${phoneNumberId} registered on Cloud API.`);
+          } else {
+            console.warn('[Embedded Signup] Phone register warning:', regData);
+          }
+        } catch (regErr) {
+          console.warn('[Embedded Signup] Phone register error:', regErr);
+        }
       }
 
       // 4. Auto-subscribe our Webhook to this client WABA
