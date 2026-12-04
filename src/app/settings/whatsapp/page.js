@@ -14,6 +14,58 @@ export default function WhatsAppSettings() {
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isLoading, setIsLoading] = useState(true);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showOtpVerify, setShowOtpVerify] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [twoFactorPin, setTwoFactorPin] = useState('');
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpSentVia, setOtpSentVia] = useState('');
+
+  const handleOtpAction = async (action, method = 'VOICE') => {
+    setOtpLoading(true);
+    setMessage({ text: '', type: '' });
+    try {
+      const { fetchAuthSession } = await import('aws-amplify/auth');
+      const { tokens } = await fetchAuthSession();
+      const res = await fetch('/api/whatsapp/verify-phone', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokens.idToken.toString()}`,
+        },
+        body: JSON.stringify({
+          action,
+          method,
+          code: otpCode,
+          pin: twoFactorPin || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (action === 'request_code') {
+          setOtpSentVia(method);
+          setMessage({
+            text: method === 'VOICE'
+              ? '📞 Voice Call OTP initiated! Answer the call on your business number and enter the 6-digit code below.'
+              : '📩 SMS OTP sent to your business number! Enter the 6-digit code below.',
+            type: 'success',
+          });
+        } else {
+          setShowOtpVerify(false);
+          setOtpCode('');
+          setMessage({
+            text: '🎉 Phone number verified and registered! Status is now Connected on WhatsApp Cloud API.',
+            type: 'success',
+          });
+        }
+      } else {
+        setMessage({ text: data.error || 'OTP action failed.', type: 'error' });
+      }
+    } catch (err) {
+      setMessage({ text: 'Failed to communicate with verification server.', type: 'error' });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetchSettings();
@@ -380,38 +432,109 @@ export default function WhatsAppSettings() {
               </div>
             </div>
 
-            <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <button
-                type="button"
-                onClick={handleMetaEmbeddedSignup}
-                disabled={isConnectingMeta}
-                style={{
-                  padding: '0.6rem 1.2rem',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  backgroundColor: '#ffffff',
-                  color: '#0081FB',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                {/* Meta Icon */}
-                <img 
-                  src="/meta-icon-official.svg" 
-                  alt="Meta" 
-                  style={{ width: '20px', height: '14px', objectFit: 'contain' }} 
-                />
-                {isConnectingMeta ? "Opening Meta..." : "Reconnect / Change WhatsApp Number"}
-              </button>
+            <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleMetaEmbeddedSignup}
+                  disabled={isConnectingMeta}
+                  style={{
+                    padding: '0.6rem 1.2rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    backgroundColor: '#ffffff',
+                    color: '#0081FB',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                >
+                  {/* Meta Icon */}
+                  <img 
+                    src="/meta-icon-official.svg" 
+                    alt="Meta" 
+                    style={{ width: '20px', height: '14px', objectFit: 'contain' }} 
+                  />
+                  {isConnectingMeta ? "Opening Meta..." : "Reconnect / Change WhatsApp Number"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowOtpVerify((p) => !p)}
+                  style={{
+                    padding: '0.6rem 1.1rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    backgroundColor: showOtpVerify ? '#eff6ff' : '#ffffff',
+                    color: '#1d4ed8',
+                    border: '1px solid #bfdbfe',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {showOtpVerify ? 'Hide OTP Verification' : 'Verify Number (Voice / SMS OTP)'}
+                </button>
+              </div>
 
               <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
                 Secure OAuth 2.0 Token Management
               </span>
             </div>
+
+            {showOtpVerify && (
+              <div style={{ marginTop: '1rem', padding: '1rem 1.25rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.4rem' }}>
+                  Bring Offline Number Online (OTP Verification)
+                </div>
+                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0 0 0.85rem 0' }}>
+                  If your number shows <strong>Offline</strong> in Meta WhatsApp Manager, request a Voice Call or SMS OTP and verify it here.
+                </p>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+                  <button
+                    type="button"
+                    disabled={otpLoading}
+                    onClick={() => handleOtpAction('request_code', 'VOICE')}
+                    style={{ padding: '0.5rem 0.9rem', fontSize: '0.82rem', fontWeight: 600, backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}
+                  >
+                    {otpLoading ? 'Sending...' : '📞 Call Me (Voice OTP)'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={otpLoading}
+                    onClick={() => handleOtpAction('request_code', 'SMS')}
+                    style={{ padding: '0.5rem 0.9rem', fontSize: '0.82rem', fontWeight: 600, backgroundColor: '#ffffff', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
+                  >
+                    📩 Send SMS OTP
+                  </button>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    placeholder={otpSentVia ? `Enter 6-digit ${otpSentVia} OTP` : 'Enter 6-digit OTP'}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    style={{ padding: '0.5rem 0.75rem', fontSize: '0.85rem', border: '1px solid #cbd5e1', borderRadius: '6px', width: '170px', backgroundColor: '#ffffff' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="2FA PIN (optional, default 000000)"
+                    value={twoFactorPin}
+                    onChange={(e) => setTwoFactorPin(e.target.value)}
+                    style={{ padding: '0.5rem 0.75rem', fontSize: '0.85rem', border: '1px solid #cbd5e1', borderRadius: '6px', width: '210px', backgroundColor: '#ffffff' }}
+                  />
+                  <button
+                    type="button"
+                    disabled={otpLoading || !otpCode.trim()}
+                    onClick={() => handleOtpAction('verify_code')}
+                    style={{ padding: '0.5rem 1rem', fontSize: '0.82rem', fontWeight: 600, backgroundColor: '#16a34a', color: '#ffffff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}
+                  >
+                    {otpLoading ? 'Verifying...' : '✓ Verify & Bring Online'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           /* Official One-Click Meta Connect Button (Pure Meta Branding) */
