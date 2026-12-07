@@ -93,7 +93,7 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
     scheduleTaskAlert(task);
 
     // ✅ Attach creator nickname immediately so UI doesn't show undefined or mismatch before page reload
-    const creatorNick = user.profile?.nickname || user.name || user.email?.split('@')[0] || user.email;
+    const creatorNick = user.nickname || user.name || user.email?.split('@')[0] || user.email;
     const enrichedTask = {
       ...task,
       assignedByName: creatorNick
@@ -228,7 +228,7 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
 
     // If not Admin and not Creator, only stage transitions or notes can be touched (Blueprint operations)
     if (!isAdmin && !isCreator) {
-      const allowedKeys = ['stageId', 'notes', 'transitionId', 'tags'];
+      const allowedKeys = ['stageId', 'notes', 'comments', 'transitionId', 'tags'];
       const attemptedKeys = Object.keys(standardFields).filter(k => !allowedKeys.includes(k));
       if (attemptedKeys.length > 0) {
         return NextResponse.json({
@@ -288,20 +288,27 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
     }
 
 
-    // Create Audit Log for Task Modification
-    await prisma.auditLog.create({
-      data: {
-        organizationId: user.organizationId,
-        moduleType: 'Task',
-        recordId: taskId,
-        userId: user.id,
-        userEmail: user.email,
-        actionType: 'TASK_UPDATED',
-        details: updateData
-      }
-    });
-    // Update who modified the task
-    updateData.lastModifiedById = user.id;
+    const isCommentOnlyUpdate = Object.keys(updateData).length === 1 && 'comments' in updateData;
+
+    if (!isCommentOnlyUpdate) {
+      const auditDetails = { ...updateData };
+      delete auditDetails.comments;
+
+      // Create Audit Log for Task Modification
+      await prisma.auditLog.create({
+        data: {
+          organizationId: user.organizationId,
+          moduleType: 'Task',
+          recordId: taskId,
+          userId: user.id,
+          userEmail: user.email,
+          actionType: 'TASK_UPDATED',
+          details: auditDetails
+        }
+      });
+      // Update who modified the task
+      updateData.lastModifiedById = user.id;
+    }
 
     const updatedTask = await prisma.task.update({
       where: { id: taskId },
@@ -430,11 +437,10 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
       }
     }
 
-    const displayName = user.profile?.nickname || user.name || user.email?.split('@')[0] || user.email;
-
+    const creatorNick = user.nickname || user.name || user.email?.split('@')[0] || user.email;
     return NextResponse.json({
       ...updatedTask,
-      lastModifiedByName: displayName,
+      lastModifiedByName: creatorNick,
       spawnedTask: spawnedTask || null
     });
 

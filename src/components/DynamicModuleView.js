@@ -482,62 +482,7 @@ export default function DynamicModuleView({
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                             <h4 style={{ margin: 0, fontSize: '0.95rem', color: '#111827', fontWeight: 600 }}>{title}</h4>
 
-                            {isTask ? (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                {/* 1. Priority Pill */}
-                                {record.priority && (
-                                  <span style={{
-                                    fontSize: '10px',
-                                    fontWeight: 700,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.04em',
-                                    padding: '2px 7px',
-                                    borderRadius: '5px',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px',
-                                    background: record.priority.toLowerCase() === 'high' ? '#fef2f2' : (record.priority.toLowerCase() === 'medium' ? '#fffbeb' : '#f0fdf4'),
-                                    color: record.priority.toLowerCase() === 'high' ? '#dc2626' : (record.priority.toLowerCase() === 'medium' ? '#d97706' : '#16a34a'),
-                                    border: `1px solid ${record.priority.toLowerCase() === 'high' ? 'rgba(239, 68, 68, 0.25)' : (record.priority.toLowerCase() === 'medium' ? 'rgba(245, 158, 11, 0.25)' : 'rgba(22, 163, 74, 0.25)')}`
-                                  }}>
-                                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: record.priority.toLowerCase() === 'high' ? '#dc2626' : (record.priority.toLowerCase() === 'medium' ? '#d97706' : '#16a34a') }}></span>
-                                    {record.priority}
-                                  </span>
-                                )}
-
-                                {/* 2. Assignee Nickname Pill */}
-                                {record.owner && (
-                                  <div style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '5px',
-                                    background: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
-                                    padding: '2px 7px 2px 3px',
-                                    borderRadius: '12px',
-                                    fontSize: '11px',
-                                    fontWeight: 600,
-                                    color: '#334155'
-                                  }}>
-                                    <div style={{
-                                      width: 17,
-                                      height: 17,
-                                      borderRadius: '50%',
-                                      background: '#6366f1',
-                                      color: '#ffffff',
-                                      fontSize: '9px',
-                                      fontWeight: 700,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center'
-                                    }}>
-                                      {getOwnerDisplayName(record.owner).charAt(0).toUpperCase()}
-                                    </div>
-                                    <span>{getOwnerDisplayName(record.owner)}</span>
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
+                            {!isTask && (
                               <span style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px' }}>{subtitle}</span>
                             )}
                           </div>
@@ -606,7 +551,26 @@ export default function DynamicModuleView({
                         </div>
                       </div>
 
-                      <div className="card-footer-bottom" style={{ marginTop: '0.75rem', paddingTop: '0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div className="card-footer-bottom" style={{ marginTop: '0.75rem', paddingTop: '0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                        {isTask && record.priority ? (
+                          <span style={{
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.04em',
+                            padding: '2px 7px',
+                            borderRadius: '5px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            background: record.priority.toLowerCase() === 'high' ? '#fef2f2' : (record.priority.toLowerCase() === 'medium' ? '#fffbeb' : '#f0fdf4'),
+                            color: record.priority.toLowerCase() === 'high' ? '#dc2626' : (record.priority.toLowerCase() === 'medium' ? '#d97706' : '#16a34a'),
+                            border: `1px solid ${record.priority.toLowerCase() === 'high' ? 'rgba(239, 68, 68, 0.25)' : (record.priority.toLowerCase() === 'medium' ? 'rgba(245, 158, 11, 0.25)' : 'rgba(22, 163, 74, 0.25)')}`
+                          }}>
+                            <span style={{ width: 5, height: 5, borderRadius: '50%', background: record.priority.toLowerCase() === 'high' ? '#dc2626' : (record.priority.toLowerCase() === 'medium' ? '#d97706' : '#16a34a') }}></span>
+                            {record.priority}
+                          </span>
+                        ) : <div />}
                         <div className="date-badge" style={{
                           backgroundColor: isCompleted ? '#dcfce7' : (isOverdue ? '#fee2e2' : (isToday ? '#fef3c7' : '#f1f5f9')),
                           color: isCompleted ? '#15803d' : (isOverdue ? '#b91c1c' : (isToday ? '#b45309' : '#64748b')),
@@ -636,19 +600,60 @@ export default function DynamicModuleView({
                           </svg>
                           {formattedDate}
                         </div>
+                      </div>
 
-                        {recordTags.length > 0 && (
-                          <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
-                            <Badge color={recordTags[0].color}>
-                              {recordTags[0].name}
-                            </Badge>
-                            {recordTags.length > 1 && (
-                              <Badge backgroundColor="#e2e8f0" textColor="#64748b">
-                                +{recordTags.length - 1}
-                              </Badge>
-                            )}
-                          </div>
-                        )}
+                      {/* Bottom Row: Assigned By -> Assigned To (Left) & Tags (Right) */}
+                      {(isTask || recordTags.length > 0) && (
+                        <div style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                          borderTop: '1px solid #f1f5f9',
+                          paddingTop: '8px',
+                          marginTop: '8px'
+                        }}>
+                          {isTask && (record.owner || record.assignedBy || record.assignedByName) ? (() => {
+                            const assigneeName = record.owner ? getOwnerDisplayName(record.owner) : '';
+                            const creatorRaw = record.assignedByName || (record.assignedBy ? getOwnerDisplayName(record.assignedBy) : '');
+                            const showBoth = creatorRaw && assigneeName && creatorRaw.toLowerCase() !== assigneeName.toLowerCase();
+
+                            return (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', fontWeight: 600, color: '#334155' }}>
+                                {showBoth && (
+                                  <>
+                                    <div title={`Assigned By: ${creatorRaw}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                      <div style={{ width: 20, height: 20, borderRadius: '50%', background: '#ede9fe', color: '#6d28d9', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        {creatorRaw.slice(0, 2).toUpperCase()}
+                                      </div>
+                                      <span>{creatorRaw}</span>
+                                    </div>
+                                    <span style={{ color: '#94a3b8', fontSize: '11px' }}>→</span>
+                                  </>
+                                )}
+                                {assigneeName && (
+                                  <div title={`Assigned To: ${assigneeName}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: '#d1fae5', color: '#047857', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                      {assigneeName.slice(0, 2).toUpperCase()}
+                                    </div>
+                                    <span>{assigneeName}</span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })() : <div />}
+
+                          {recordTags.length > 0 && (
+                            <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
+                              <Badge color={recordTags[0].color}>{recordTags[0].name}</Badge>
+                              {recordTags.length > 1 && (
+                                <Badge backgroundColor="#e2e8f0" textColor="#64748b">+{recordTags.length - 1}</Badge>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                         {/* <div className="card-icons" style={{ display: 'flex', gap: '0.75rem', color: '#94a3b8' }}>
                           <div className="card-icon-item" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem' }}>
@@ -661,7 +666,6 @@ export default function DynamicModuleView({
                           </div>
                         </div> */}
 
-                      </div>
                     </div>
                   );
                 })}

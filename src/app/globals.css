@@ -620,7 +620,7 @@ body {
 }
 
 .kanban-column {
-  flex: 0 0 300px;
+  flex: 0 0 340px;
   background-color: transparent;
   display: flex;
   flex-direction: column;

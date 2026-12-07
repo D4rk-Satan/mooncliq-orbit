@@ -2,64 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 
-const AUTOMATION_RECIPES = [
-  {
-    id: 'task_digest',
-    title: 'Daily Team Task Digest',
-    description: 'Groups pending tasks per assignee and dispatches a morning summary at 10:00 AM IST.',
-    schedule: 'Daily 10:00 AM',
-    categoryLabel: 'Utility (₹0.20)',
-    moduleType: 'Task',
-    recordEvent: 'Scheduled',
-    triggerCategory: 'Scheduled',
-    triggerEvent: 'Daily',
-    code: `// Daily Team Task Digest via Orbit SDK\nconst summary = await orbit.getAudience('Lead', [], 'UTILITY');\nconsole.log('Task Digest Ready:', summary.validCount);`,
-    color: '#4f46e5',
-    bg: '#eef2ff',
-  },
-  {
-    id: 'zoho_overdue',
-    title: 'Zoho Books Overdue Bills Summary',
-    description: 'Pulls overdue invoices via orbit.http, groups by customer, and sends payment link.',
-    schedule: 'Daily 09:00 AM',
-    categoryLabel: 'Utility (₹0.20)',
-    moduleType: 'Account',
-    recordEvent: 'Scheduled',
-    triggerCategory: 'Scheduled',
-    triggerEvent: 'Daily',
-    code: `// Zoho Books Overdue Summary via Orbit SDK\n// Configure Zoho endpoint & token in Integrations\nconsole.log('Zoho Overdue Sync triggered');`,
-    color: '#059669',
-    bg: '#ecfdf5',
-  },
-  {
-    id: 'daily_broadcast',
-    title: 'Scheduled Daily Broadcast',
-    description: 'Dispatches rotating daily messages to tagged segments via orbit.launchOutreach.',
-    schedule: 'Daily 06:30 AM',
-    categoryLabel: 'Marketing (₹0.95)',
-    moduleType: 'Lead',
-    recordEvent: 'Scheduled',
-    triggerCategory: 'Scheduled',
-    triggerEvent: 'Daily',
-    code: `// Scheduled Daily Broadcast via Orbit SDK\nawait orbit.launchOutreach({\n  name: 'Daily Scheduled Outreach',\n  targetModule: 'Lead',\n  customFilters: [],\n  templateBody: 'hello_world',\n  category: 'MARKETING'\n});`,
-    color: '#d97706',
-    bg: '#fffbeb',
-  },
-  {
-    id: 'lead_welcome',
-    title: 'Instant New Lead Welcome',
-    description: 'Event trigger on Lead creation — dispatches approved welcome template and brochure.',
-    schedule: 'Trigger: Lead Created',
-    categoryLabel: 'Utility (₹0.20)',
-    moduleType: 'Lead',
-    recordEvent: 'OnCreate',
-    triggerCategory: 'RecordEvent',
-    triggerEvent: 'OnCreate',
-    code: `// Instant New Lead Welcome via Orbit SDK\nif (record?.phone) {\n  await orbit.sendWhatsApp(record.phone, {\n    templateName: 'hello_world',\n    category: 'UTILITY'\n  });\n}`,
-    color: '#7c3aed',
-    bg: '#f5f3ff',
-  },
-];
+
 
 function extractVarCount(text) {
   if (!text) return 0;
@@ -104,7 +47,7 @@ export default function CampaignsPage() {
   const [tplCategory, setTplCategory] = useState('UTILITY');
   const [tplLanguage, setTplLanguage] = useState('en_US');
   const [tplBodyText, setTplBodyText] = useState('Hello {{1}}, thank you for connecting with us.');
-  const [tplSampleValues, setTplSampleValues] = useState(['Gaurav']);
+  const [tplSampleValues, setTplSampleValues] = useState(['Sample']);
   const [isSubmittingTpl, setIsSubmittingTpl] = useState(false);
 
   const tplBodyRef = useRef(null);

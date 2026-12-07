@@ -125,24 +125,26 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
     return { label: 'Updated', color: '#3b82f6', bg: '#eff6ff', icon: '✏️' };
   };
 
-  // Parse existing notes (handles JSON array or legacy raw string)
+  // Parse existing notes/comments (handles JSON array or legacy raw string)
   const getTimelineNotes = () => {
-    if (!lead || !lead.notes) return [];
-    if (Array.isArray(lead.notes)) return lead.notes;
+    const isTaskModule = (blueprint?.moduleType || '').toLowerCase() === 'task';
+    const rawSource = isTaskModule ? lead?.comments : lead?.notes;
+    if (!lead || !rawSource) return [];
+    if (Array.isArray(rawSource)) return rawSource;
 
     const fallbackAuthor = lead.owner || lead.assignedByName || (lead.assignedBy && usersMap[lead.assignedBy]) || currentUser?.profile?.nickname || currentUser?.name || 'Team Member';
 
     try {
-      const parsed = JSON.parse(lead.notes);
+      const parsed = JSON.parse(rawSource);
       if (Array.isArray(parsed)) {
         return parsed.map(n => ({
           ...n,
           author: (n.authorEmail && usersMap[n.authorEmail.toLowerCase()]) || (n.author && usersMap[n.author]) || n.author
         }));
       }
-      return [{ id: 'legacy-1', text: String(lead.notes), author: fallbackAuthor, createdAt: lead.updatedAt || lead.createdAt || new Date().toISOString() }];
+      return [{ id: 'legacy-1', text: String(rawSource), author: fallbackAuthor, createdAt: lead.updatedAt || lead.createdAt || new Date().toISOString() }];
     } catch (e) {
-      return [{ id: 'legacy-1', text: String(lead.notes), author: fallbackAuthor, createdAt: lead.updatedAt || lead.createdAt || new Date().toISOString() }];
+      return [{ id: 'legacy-1', text: String(rawSource), author: fallbackAuthor, createdAt: lead.updatedAt || lead.createdAt || new Date().toISOString() }];
     }
   };
 
@@ -179,7 +181,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
         payload = { dealId: lead.id, notes: notesJsonString };
       } else if (moduleType === 'task') {
         endpoint = '/api/tasks';
-        payload = { taskId: lead.id, notes: notesJsonString };
+        payload = { taskId: lead.id, comments: notesJsonString };
       }
 
       const res = await fetch(endpoint, {
@@ -292,6 +294,35 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
     if (currentUser && !currentUser.profile?.canAccessSettings && !currentUser.profile?.permissions?.[blueprint.moduleType]?.edit) {
       return false;
     }
+
+    // 0.5 All Modules (Task, Lead, Deal, Account, Custom Modules): Sirf Admin / Owner / Creator ko hi transition button dikhe
+    if (currentUser && lead) {
+      const isAdmin = Boolean(
+        currentUser.profile?.canAccessSettings ||
+        currentUser.isSuperAdmin ||
+        currentUser.role === 'ADMIN' ||
+        currentUser.role === 'SUPER_ADMIN'
+      );
+      const userIds = [
+        currentUser.id,
+        currentUser.email,
+        currentUser.nickname,
+        currentUser.name,
+      ]
+        .filter(Boolean)
+        .map(v => String(v).trim().toLowerCase());
+
+      const ownerStr = String(lead.owner || lead.customData?.owner || '').trim().toLowerCase();
+      const creatorStr = String(lead.assignedBy || '').trim().toLowerCase();
+      const isOwner = Boolean(ownerStr && userIds.includes(ownerStr));
+      const isCreator = Boolean(creatorStr && userIds.includes(creatorStr));
+
+      if (!isAdmin && !isOwner && !isCreator) {
+        return false;
+      }
+    }
+
+
 
     // 1. Stage Check
     const validStage = t.isGlobal || (t.fromStages && t.fromStages.some(s => s.id === currentStageId));
