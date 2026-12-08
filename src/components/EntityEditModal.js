@@ -622,7 +622,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                         isReadOnlyField = true;
                       }
                       // MATRIX RULE 2: Immutable Fields hamesha READ-ONLY (Assigned By, End Date)
-                      else if (field.name === 'assignedBy' || field.name === 'endDateTime') {
+                      else if (field.name === 'assignedBy' || field.name === 'endDateTime' || field.name === 'startDateTime') {
                         isReadOnlyField = true;
                       }
                       // MATRIX RULE 3: Pending / Overdue me SIRF Admin aur Creator hi edit kar sakte hain
