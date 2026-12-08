@@ -1,0 +1,57 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getAuthUser } from '@/lib/auth';
+
+export async function POST(request) {
+  try {
+    const user = await getAuthUser(request);
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!user.profile?.canAccessSettings) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const { whatsappNumber } = await request.json();
+    const to = String(whatsappNumber || '').replace(/\D/g, '');
+    if (!to || to.length < 10) {
+      return NextResponse.json({ error: 'Please enter a valid WhatsApp number' }, { status: 400 });
+    }
+
+    const config = await prisma.whatsAppConfig.findFirst({
+      where: { organizationId: user.organizationId },
+      select: { phoneNumberId: true, accessToken: true }
+    });
+
+    if (!config?.phoneNumberId || !config?.accessToken) {
+      return NextResponse.json({ error: 'WhatsApp is not connected for your organization yet.' }, { status: 400 });
+    }
+
+    const res = await fetch(`https://graph.facebook.com/v21.0/${config.phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${config.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to,
+        type: 'template',
+        template: {
+          name: 'hello_world',
+          language: { code: 'en_US' }
+        }
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      return NextResponse.json({ error: data?.error?.message || 'Failed to send WhatsApp test message' }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, messageId: data?.messages?.[0]?.id || null });
+  } catch (error) {
+    console.error('WhatsApp test-alert error:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}

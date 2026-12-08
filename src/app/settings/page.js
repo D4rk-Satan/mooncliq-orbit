@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar from "../../components/Sidebar";
+import DynamicField from "../../components/FieldRegistry";
 import { ReactFlow, Controls, Background, applyNodeChanges, applyEdgeChanges, addEdge, Handle, Position } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import dagre from 'dagre';
@@ -908,7 +909,9 @@ export default function SettingsPage() {
           avatarUrl: editingMember.avatarUrl || null,
           role: editingMember.role,
           reportsToId: editingMember.reportsToId || null,
-          profileId: editingMember.profileId
+          profileId: editingMember.profileId,
+          whatsappNumber: editingMember.whatsappNumber || null,
+          whatsappAlertsEnabled: Boolean(editingMember.whatsappNumber && editingMember.whatsappAlertsEnabled)
         })
       });
       if (res.ok) {
@@ -2796,7 +2799,9 @@ export default function SettingsPage() {
                                           avatarUrl: user.avatarUrl || '',
                                           role: user.role || '',
                                           reportsToId: user.reportsToId || '',
-                                          profileId: user.profileId || ''
+                                          profileId: user.profileId || '',
+                                          whatsappNumber: user.whatsappNumber || '',
+                                          whatsappAlertsEnabled: Boolean(user.whatsappAlertsEnabled)
                                         })}
                                         style={{
                                           background: '#ffffff',
@@ -5805,6 +5810,70 @@ export default function SettingsPage() {
                           ))}
                       </select>
                     )}
+                  </div>
+
+                  {/* WhatsApp Number & Alerts Toggle */}
+                  <div style={{ marginBottom: '1.25rem', padding: '0.85rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ marginBottom: '0.75rem' }}>
+                      <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.35rem', display: 'block' }}>
+                        WhatsApp Number (Alerts)
+                      </label>
+                      <DynamicField
+                        field={{ name: 'whatsappNumber', label: 'WhatsApp Number', type: 'phone' }}
+                        value={editingMember.whatsappNumber || ''}
+                        onChange={(_, val) => setEditingMember({
+                          ...editingMember,
+                          whatsappNumber: val,
+                          whatsappAlertsEnabled: val ? editingMember.whatsappAlertsEnabled : false
+                        })}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: editingMember.whatsappNumber ? 'pointer' : 'not-allowed', opacity: editingMember.whatsappNumber ? 1 : 0.6 }}>
+                        <input
+                          type="checkbox"
+                          disabled={!editingMember.whatsappNumber}
+                          checked={Boolean(editingMember.whatsappNumber && editingMember.whatsappAlertsEnabled)}
+                          onChange={(e) => setEditingMember({ ...editingMember, whatsappAlertsEnabled: e.target.checked })}
+                          style={{ width: '16px', height: '16px', accentColor: '#4f46e5', cursor: editingMember.whatsappNumber ? 'pointer' : 'not-allowed' }}
+                        />
+                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>Enable WhatsApp Task Alerts</span>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={!editingMember.whatsappNumber}
+                        onClick={async () => {
+                          try {
+                            const token = await getAuthToken();
+                            const res = await fetch('/api/whatsapp/test-alert', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                              body: JSON.stringify({ whatsappNumber: editingMember.whatsappNumber })
+                            });
+                            const data = await res.json();
+                            if (res.ok) {
+                              toast.success('Test WhatsApp message sent!');
+                            } else {
+                              toast.error(data.error || 'Failed to send test message');
+                            }
+                          } catch (err) {
+                            toast.error('Failed to send test message');
+                          }
+                        }}
+                        style={{
+                          padding: '0.3rem 0.7rem',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          background: editingMember.whatsappNumber ? '#ffffff' : '#f1f5f9',
+                          color: editingMember.whatsappNumber ? '#0f172a' : '#94a3b8',
+                          cursor: editingMember.whatsappNumber ? 'pointer' : 'not-allowed'
+                        }}
+                      >
+                        Send Test
+                      </button>
+                    </div>
                   </div>
 
                   {editMemberStatus === 'success' ? (

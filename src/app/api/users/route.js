@@ -90,7 +90,7 @@ export async function GET(request) {
 
 export const PATCH = withPermission('Settings', 'manageUsers', async (request, user) => {
   try {
-    const { userId, isActive, role, reportsToId, profileId, name, nickname, avatarUrl, reassignToUserId } = await request.json();
+    const { userId, isActive, role, reportsToId, profileId, name, nickname, avatarUrl, reassignToUserId, whatsappNumber, whatsappAlertsEnabled } = await request.json();
 
     if (!userId) {
       return NextResponse.json({ error: "userId is required" }, { status: 400 });
@@ -245,6 +245,29 @@ export const PATCH = withPermission('Settings', 'manageUsers', async (request, u
       });
       oldNickname = existingUser?.nickname || null;
       updateData.nickname = cleanNick;
+    }
+
+    if (whatsappNumber !== undefined) {
+      const cleanWa = whatsappNumber ? String(whatsappNumber).replace(/\s+/g, '').trim() : null;
+      if (cleanWa) {
+        if (!/^\+?[1-9]\d{9,14}$/.test(cleanWa) || (cleanWa.startsWith('+91') && !/^\+91\d{10}$/.test(cleanWa))) {
+          return NextResponse.json({ error: "Invalid WhatsApp number format (e.g. +91 followed by 10 digits)" }, { status: 400 });
+        }
+        const dupWa = await prisma.user.findFirst({
+          where: { organizationId: user.organizationId, whatsappNumber: cleanWa, id: { not: userId } },
+          select: { id: true }
+        });
+        if (dupWa) {
+          return NextResponse.json({ error: "This WhatsApp number is already assigned to another user in your organization." }, { status: 400 });
+        }
+      }
+      updateData.whatsappNumber = cleanWa;
+      if (!cleanWa) {
+        updateData.whatsappAlertsEnabled = false;
+      }
+    }
+    if (whatsappAlertsEnabled !== undefined && updateData.whatsappNumber !== null) {
+      updateData.whatsappAlertsEnabled = Boolean(whatsappAlertsEnabled);
     }
 
     const updatedUser = await prisma.user.update({

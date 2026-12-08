@@ -71,12 +71,16 @@ model User {
   name                String?
   nickname            String?
   avatarUrl           String?
-  role                String? // Job title (e.g. Sales Manager)
+  role                  String? // Job title (e.g. Sales Manager)
+  whatsappNumber        String?
+  whatsappAlertsEnabled Boolean      @default(false)
   onboardingCompleted Boolean      @default(false)
   organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   profile             Profile?     @relation(fields: [profileId], references: [id], onDelete: Restrict)
   reportsTo           User?        @relation("ManagerHierarchy", fields: [reportsToId], references: [id], onDelete: SetNull)
   subordinates        User[]       @relation("ManagerHierarchy")
+
+  @@unique([organizationId, whatsappNumber])
 }
 
 model Invitation {
