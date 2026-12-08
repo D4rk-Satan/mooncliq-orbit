@@ -129,7 +129,7 @@ export async function GET(request) {
                                         stageId: completedStage.id,
                                         endDateTime: now,
                                         completionSource: 'Automatic',
-                                        notes: appendSystemNote(task.notes, `✅ [Automatic Completed]: Automation "${task.taskAutomation}" executed.`)
+
                                     }
                                 });
 
@@ -164,7 +164,7 @@ export async function GET(request) {
                                     stageId: overdueStage.id,
                                     completionSource: 'Automatic',
                                     lastActivityDate: now,
-                                    notes: appendSystemNote(task.notes, `⚠️ [Automatic Overdue]: Automation "${task.taskAutomation}" script not found or inactive.`)
+
                                 }
                             });
 
@@ -183,7 +183,7 @@ export async function GET(request) {
                             results.tasksMarkedOverdue += 1;
                         }
                     }
-                } 
+                }
                 // Case-1 (none/none), Case-3 (selected/none), Case-4 (none/selected):
                 // All move to Overdue with completionSource = 'Automatic'
                 else {
@@ -193,9 +193,9 @@ export async function GET(request) {
                             where: { id: task.id },
                             data: {
                                 stageId: overdueStage.id,
-                                completionSource: 'Automatic',
+                                completionSource: null,
                                 lastActivityDate: now,
-                                notes: appendSystemNote(task.notes, `⚠️ [Automatic Overdue]: Due date passed.`)
+
                             }
                         });
 

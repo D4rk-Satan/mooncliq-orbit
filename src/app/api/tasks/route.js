@@ -245,7 +245,8 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
     if (!isAdmin && !isCreator) {
       const allowedKeys = ['stageId', 'notes', 'comments', 'transitionId', 'tags'];
       const attemptedKeys = Object.keys(standardFields).filter(k => !allowedKeys.includes(k));
-      if (attemptedKeys.length > 0 || customData !== undefined) {
+      if (attemptedKeys.length > 0 || (customData !== undefined && !stageId && !transitionId)) {
+
         return NextResponse.json({
           error: "Permission Denied: Only Org Admin or Creator can edit this task"
         }, { status: 403 });
@@ -326,10 +327,11 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
       const prevStageName = existingTask.stage?.name?.toLowerCase() || '';
 
       // Whenever a user updates the stage manually, set completionSource = 'Manual'
-      updateData.completionSource = 'Manual';
+
 
       if (newStage && newStage.name === 'Completed') {
         updateData.endDateTime = new Date();
+        updateData.completionSource = 'Manual';
         // Only trigger repeat spawn if it was NOT already completed before
         if (prevStageName !== 'completed') {
           isTransitioningToCompleted = true;
@@ -346,6 +348,7 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
 
     if (!isCommentOnlyUpdate) {
       updateData.lastModifiedById = user.id;
+      updateData.lastActivityDate = new Date();
     }
 
     const updatedTask = await prisma.$transaction(async (tx) => {

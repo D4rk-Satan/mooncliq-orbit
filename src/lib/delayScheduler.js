@@ -273,7 +273,8 @@ export async function runTaskAudit(taskId) {
         where: { id: task.id },
         data: {
           stageId: overdueStage.id,
-          completionSource: 'Automatic',
+          completionSource: null,
+          lastActivityDate: new Date(),
         }
       });
 
