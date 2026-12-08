@@ -408,21 +408,38 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
       }
 
       if (!isCommentOnlyUpdate) {
-        const auditDetails = { ...updateData };
-        delete auditDetails.comments;
-        delete auditDetails.lastModifiedById;
-
-        await tx.auditLog.create({
-          data: {
-            organizationId: user.organizationId,
-            moduleType: 'Task',
-            recordId: taskId,
-            userId: user.id,
-            userEmail: user.email,
-            actionType: 'TASK_UPDATED',
-            details: auditDetails
+        const SKIP_AUDIT_KEYS = new Set(['comments', 'lastModifiedById', 'lastActivityDate', 'customData']);
+        const normalizeVal = (v) => {
+          if (v === null || v === undefined || v === '') return '';
+          if (v instanceof Date) return v.toISOString();
+          const d = new Date(v);
+          if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && !isNaN(d.getTime())) {
+            return d.toISOString();
           }
-        });
+          return String(v);
+        };
+
+        const auditDetails = {};
+        for (const [key, val] of Object.entries(updateData)) {
+          if (SKIP_AUDIT_KEYS.has(key)) continue;
+          if (normalizeVal(existingTask[key]) !== normalizeVal(val)) {
+            auditDetails[key] = val;
+          }
+        }
+
+        if (Object.keys(auditDetails).length > 0) {
+          await tx.auditLog.create({
+            data: {
+              organizationId: user.organizationId,
+              moduleType: 'Task',
+              recordId: taskId,
+              userId: user.id,
+              userEmail: user.email,
+              actionType: 'TASK_UPDATED',
+              details: auditDetails
+            }
+          });
+        }
       }
 
       return taskResult;
