@@ -100,6 +100,34 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
     scheduleTaskDueCheck(task);
     scheduleTaskAlert(task);
 
+    // Priority-based Bell Notification on Task Create -> Assigned To
+    if (task.owner) {
+      const ownerUser = await prisma.user.findFirst({
+        where: {
+          organizationId: user.organizationId,
+          OR: [
+            { id: task.owner },
+            { email: { equals: task.owner, mode: 'insensitive' } },
+            { nickname: { equals: task.owner, mode: 'insensitive' } },
+            { name: { equals: task.owner, mode: 'insensitive' } }
+          ]
+        },
+        select: { email: true }
+      });
+      if (ownerUser?.email) {
+        await prisma.notification.create({
+          data: {
+            organizationId: user.organizationId,
+            userEmail: ownerUser.email,
+            title: `New ${task.priority || 'Medium'} Task Assigned`,
+            message: task.taskName,
+            type: 'TASK_ASSIGNED',
+            actionUrl: '/task'
+          }
+        }).catch(() => {});
+      }
+    }
+
     // ✅ Attach creator nickname immediately so UI doesn't show undefined or mismatch before page reload
     const creatorNick = user.nickname || user.name || user.email?.split('@')[0] || user.email;
     const enrichedTask = {
@@ -407,6 +435,36 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
     // Re-lock Exact-Time Delay Trigger if Due Date was changed or updated
     scheduleTaskDueCheck(updatedTask);
     scheduleTaskAlert(updatedTask);
+
+    // Notify Assigned To & Assigned By when task is Completed
+    if (isTransitioningToCompleted) {
+      const rawRecipients = Array.from(new Set([updatedTask.owner, updatedTask.assignedBy].filter(Boolean)));
+      const matchedUsers = await prisma.user.findMany({
+        where: {
+          organizationId: user.organizationId,
+          OR: rawRecipients.flatMap(r => [
+            { id: r },
+            { email: { equals: r, mode: 'insensitive' } },
+            { nickname: { equals: r, mode: 'insensitive' } },
+            { name: { equals: r, mode: 'insensitive' } }
+          ])
+        },
+        select: { email: true }
+      });
+      const uniqueEmails = Array.from(new Set(matchedUsers.map(u => u.email).filter(Boolean)));
+      for (const recipientEmail of uniqueEmails) {
+        await prisma.notification.create({
+          data: {
+            organizationId: user.organizationId,
+            userEmail: recipientEmail,
+            title: 'Task Completed',
+            message: updatedTask.taskName,
+            type: 'TASK_COMPLETED',
+            actionUrl: '/task'
+          }
+        }).catch(() => {});
+      }
+    }
 
     // 🔁 RECURRING TASK GENERATOR: If completed and has repeat configured
     let spawnedTask = null;

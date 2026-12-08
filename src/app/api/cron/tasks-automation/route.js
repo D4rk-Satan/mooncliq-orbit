@@ -214,6 +214,100 @@ export async function GET(request) {
                         results.tasksMarkedOverdue += 1;
                     }
                 }
+
+                // 2B. Priority-Based Dynamic Bell Notifications (Low / Medium / High) -> Assigned To
+                if (task.owner && task.dueDateTime && task.stage?.name?.toLowerCase() !== 'completed') {
+                    const ownerUser = await prisma.user.findFirst({
+                        where: {
+                            organizationId: task.organizationId,
+                            OR: [
+                                { id: task.owner },
+                                { email: { equals: task.owner, mode: 'insensitive' } },
+                                { nickname: { equals: task.owner, mode: 'insensitive' } },
+                                { name: { equals: task.owner, mode: 'insensitive' } }
+                            ]
+                        },
+                        select: { email: true }
+                    });
+                    if (!ownerUser?.email) continue;
+
+                    const PRIORITY_NOTIFICATION_RULES = {
+                        low:    { beforeDueMins: 10, onDue: false, repeatMins: 0 },
+                        medium: { beforeDueMins: 10, onDue: true,  repeatMins: 0 },
+                        high:   { beforeDueMins: 10, onDue: true,  repeatMins: 30 }
+                    };
+                    const pKey = String(task.priority || 'medium').toLowerCase();
+                    const rule = PRIORITY_NOTIFICATION_RULES[pKey] || PRIORITY_NOTIFICATION_RULES.medium;
+                    const dueMs = new Date(task.dueDateTime).getTime();
+                    const nowMs = now.getTime();
+                    const preDueMs = dueMs - rule.beforeDueMins * 60000;
+
+                    let cData = {};
+                    try {
+                        cData = typeof task.customData === 'string' ? JSON.parse(task.customData || '{}') : (task.customData || {});
+                    } catch (e) { cData = {}; }
+                    const notified = { ...(cData.notified || {}) };
+                    let notifiedChanged = false;
+
+                    // 1. 10 mins before due
+                    if (!notified.preDue && nowMs >= preDueMs && nowMs < dueMs) {
+                        await prisma.notification.create({
+                            data: {
+                                organizationId: task.organizationId,
+                                userEmail: ownerUser.email,
+                                title: `Task Due Soon (${task.priority || 'Medium'})`,
+                                message: `${task.taskName} is due in ${rule.beforeDueMins} mins`,
+                                type: 'TASK_REMINDER',
+                                actionUrl: '/task'
+                            }
+                        }).catch(() => {});
+                        notified.preDue = true;
+                        notifiedChanged = true;
+                    }
+
+                    // 2. On Due / Overdue
+                    if (rule.onDue && !notified.onDue && nowMs >= dueMs) {
+                        await prisma.notification.create({
+                            data: {
+                                organizationId: task.organizationId,
+                                userEmail: ownerUser.email,
+                                title: `Task Due / Overdue (${task.priority || 'Medium'})`,
+                                message: task.taskName,
+                                type: 'TASK_OVERDUE',
+                                actionUrl: '/task'
+                            }
+                        }).catch(() => {});
+                        notified.onDue = true;
+                        notified.lastRepeatAt = now.toISOString();
+                        notifiedChanged = true;
+                    }
+
+                    // 3. High Priority Repeat every 30 mins until Completed
+                    if (rule.repeatMins > 0 && nowMs >= dueMs && notified.onDue) {
+                        const lastRepMs = notified.lastRepeatAt ? new Date(notified.lastRepeatAt).getTime() : 0;
+                        if (!lastRepMs || (nowMs - lastRepMs) >= rule.repeatMins * 60000) {
+                            await prisma.notification.create({
+                                data: {
+                                    organizationId: task.organizationId,
+                                    userEmail: ownerUser.email,
+                                    title: `High Priority Task Reminder`,
+                                    message: `${task.taskName} is still pending`,
+                                    type: 'TASK_REMINDER',
+                                    actionUrl: '/task'
+                                }
+                            }).catch(() => {});
+                            notified.lastRepeatAt = now.toISOString();
+                            notifiedChanged = true;
+                        }
+                    }
+
+                    if (notifiedChanged) {
+                        await prisma.task.update({
+                            where: { id: task.id },
+                            data: { customData: { ...cData, notified } }
+                        }).catch(() => {});
+                    }
+                }
             } catch (err) {
                 console.error(`Error processing task ${task.id} in cron:`, err);
                 results.errors.push(`Task ${task.id}: ${err.message}`);
