@@ -57,7 +57,7 @@ export default function TaskUserDropdown({ field, value, onChange, users, readOn
     }
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
-      window.addEventListener("scroll", handleScroll, true);
+      window.removeEventListener("scroll", handleScroll, true);
     };
   }, [isOpen]);
 

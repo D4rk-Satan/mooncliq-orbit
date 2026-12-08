@@ -50,12 +50,17 @@ function subscribe(listener) {
 }
 
 export function AppBootstrapProvider({ children, initialData = null }) {
-  if (initialData && !serverBootstrapData) {
+  if (typeof window !== 'undefined' && initialData && !serverBootstrapData) {
     serverBootstrapData = initialData;
   }
 
+  const getRequestServerSnapshot = React.useCallback(
+    () => JSON.stringify(initialData || { userInfo: defaultUserInfo, customModules: [], isLoaded: false }),
+    [initialData]
+  );
+
   // useSyncExternalStore guarantees 0ms synchronous hydration
-  const rawCache = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const rawCache = useSyncExternalStore(subscribe, getSnapshot, getRequestServerSnapshot);
 
   const parsed = React.useMemo(() => {
     try {

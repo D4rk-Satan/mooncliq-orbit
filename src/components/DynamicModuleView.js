@@ -272,7 +272,7 @@ export default function DynamicModuleView({
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-      const searchableFields = ['firstName', 'lastName', 'email', 'companyName', 'name'];
+      const searchableFields = ['firstName', 'lastName', 'email', 'companyName', 'name', 'taskName'];
       let match = false;
       for (const f of searchableFields) {
         if (record[f] && String(record[f]).toLowerCase().includes(q)) match = true;
@@ -299,8 +299,8 @@ export default function DynamicModuleView({
         const fDate = new Date(filter.value);
         if (isNaN(rDate.getTime()) || isNaN(fDate.getTime())) return false;
 
-        const rDateOnly = rDate.toISOString().split('T')[0];
-        const fDateOnly = fDate.toISOString().split('T')[0];
+        const rDateOnly = rDate.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const fDateOnly = fDate.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
         if (filter.operator === 'is') return rDateOnly === fDateOnly;
         if (filter.operator === 'before') return rDateOnly < fDateOnly;
@@ -424,7 +424,7 @@ export default function DynamicModuleView({
                   let recordTags = [];
                   let rawTags = record.tags;
                   if (!rawTags && record.customData) {
-                    const cD = typeof record.customData === 'string' ? JSON.parse(record.customData || '{}') : record.customData;
+                    let cD = {}; try { cD = typeof record.customData === 'string' ? JSON.parse(record.customData || '{}') : (record.customData || {}); } catch (e) { cD = {}; }
                     rawTags = cD?.tags;
                   }
                   try {

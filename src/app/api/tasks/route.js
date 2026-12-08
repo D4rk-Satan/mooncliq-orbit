@@ -345,29 +345,56 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
     const isCommentOnlyUpdate = Object.keys(updateData).length === 1 && 'comments' in updateData;
 
     if (!isCommentOnlyUpdate) {
-      const auditDetails = { ...updateData };
-      delete auditDetails.comments;
-
-      // Create Audit Log for Task Modification
-      await prisma.auditLog.create({
-        data: {
-          organizationId: user.organizationId,
-          moduleType: 'Task',
-          recordId: taskId,
-          userId: user.id,
-          userEmail: user.email,
-          actionType: 'TASK_UPDATED',
-          details: auditDetails
-        }
-      });
-      // Update who modified the task
       updateData.lastModifiedById = user.id;
     }
 
-    const updatedTask = await prisma.task.update({
-      where: { id: taskId },
-      data: updateData,
-      include: { stage: true }
+    const updatedTask = await prisma.$transaction(async (tx) => {
+      let taskResult;
+
+      if (isTransitioningToCompleted && updateData.stageId) {
+        // Atomic CAS to prevent duplicate recurring task spawns on concurrent completions
+        const cas = await tx.task.updateMany({
+          where: {
+            id: taskId,
+            organizationId: user.organizationId,
+            stageId: { not: updateData.stageId }
+          },
+          data: updateData
+        });
+        if (cas.count === 0) {
+          isTransitioningToCompleted = false;
+        }
+        taskResult = await tx.task.findUnique({
+          where: { id: taskId },
+          include: { stage: true }
+        });
+      } else {
+        taskResult = await tx.task.update({
+          where: { id: taskId },
+          data: updateData,
+          include: { stage: true }
+        });
+      }
+
+      if (!isCommentOnlyUpdate) {
+        const auditDetails = { ...updateData };
+        delete auditDetails.comments;
+        delete auditDetails.lastModifiedById;
+
+        await tx.auditLog.create({
+          data: {
+            organizationId: user.organizationId,
+            moduleType: 'Task',
+            recordId: taskId,
+            userId: user.id,
+            userEmail: user.email,
+            actionType: 'TASK_UPDATED',
+            details: auditDetails
+          }
+        });
+      }
+
+      return taskResult;
     });
 
     if (typeof executeBackendWorkflows === "function") {
