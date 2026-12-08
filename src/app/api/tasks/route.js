@@ -427,6 +427,25 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
           }
         }
 
+        if (updateData.customData && typeof updateData.customData === 'object') {
+          let oldCustom = {};
+          try {
+            oldCustom = typeof existingTask.customData === 'string'
+              ? JSON.parse(existingTask.customData || '{}')
+              : (existingTask.customData || {});
+          } catch (e) { oldCustom = {}; }
+
+          for (const [cKey, cVal] of Object.entries(updateData.customData)) {
+            if (cKey === 'notified') continue;
+            const oldCVal = oldCustom[cKey];
+            const oldStr = typeof oldCVal === 'object' ? JSON.stringify(oldCVal ?? '') : normalizeVal(oldCVal);
+            const newStr = typeof cVal === 'object' ? JSON.stringify(cVal ?? '') : normalizeVal(cVal);
+            if (oldStr !== newStr) {
+              auditDetails[cKey] = cVal;
+            }
+          }
+        }
+
         if (Object.keys(auditDetails).length > 0) {
           await tx.auditLog.create({
             data: {
