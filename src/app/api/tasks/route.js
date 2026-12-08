@@ -24,6 +24,14 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
       }
     }
 
+    // Verify blueprintId belongs to user's organization
+    const validBlueprint = await prisma.blueprint.findFirst({
+      where: { id: blueprintId, organizationId: user.organizationId, moduleType: 'Task' }
+    });
+    if (!validBlueprint) {
+      return NextResponse.json({ error: "Invalid or unauthorized blueprintId" }, { status: 403 });
+    }
+
     // Find the initial stage for this blueprint (Order Index 0)
     let initialStage = await prisma.stage.findFirst({
       where: { blueprintId, orderIndex: 0 }
@@ -108,17 +116,15 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
 
 export const GET = withPermission('Task', 'view', async (request, user) => {
   try {
-
-    let tasks = await prisma.task.findMany({
-      where: { organizationId: user.organizationId },
-      include: { stage: true },
-      orderBy: { createdAt: 'desc' }
-    });
+    const { searchParams } = new URL(request.url);
+    const limitParam = parseInt(searchParams.get('limit') || '200', 10);
+    const take = Math.min(500, Math.max(1, isNaN(limitParam) ? 200 : limitParam));
+    const cursorId = searchParams.get('cursor') || undefined;
 
     const taskVisibility = user.profile?.permissions?.Task?.visibility || 'public';
+    const whereClause = { organizationId: user.organizationId };
 
     if (!user.profile?.canAccessSettings && (taskVisibility === 'private' || taskVisibility === 'hierarchy')) {
-      // Current user ke saare possible identifiers (id, email, name, nickname)
       const allowedIdentifiers = new Set([
         user.id,
         user.email,
@@ -136,30 +142,22 @@ export const GET = withPermission('Task', 'view', async (request, user) => {
         }
       }
 
-      tasks = tasks.filter(t => {
-        let customData = t.customData;
-        if (typeof customData === 'string') {
-          try { customData = JSON.parse(customData); } catch (e) { customData = {}; }
-        }
+      const assignedByIds = [user.id, ...subordinateUserIds].filter(Boolean);
+      const ownerList = Array.from(allowedIdentifiers);
 
-        const taskOwner = String(t.owner || '').trim().toLowerCase();
-        const customOwner = String(customData?.owner || '').trim().toLowerCase();
-
-        // 1. User is task ka creator/assigner hai
-        const isCreator = t.assignedBy === user.id;
-
-        // 2. Agar hierarchy enabled hai aur task kisi subordinate ne banaya hai
-        const isCreatedBySubordinate = subordinateUserIds.includes(t.assignedBy);
-
-        // 3. Agar task ka owner user ya uske kisi subordinate ke identifier se match karta hai
-        const isAllowedOwner = Boolean(
-          (taskOwner && allowedIdentifiers.has(taskOwner)) ||
-          (customOwner && allowedIdentifiers.has(customOwner))
-        );
-
-        return isCreator || isCreatedBySubordinate || isAllowedOwner;
-      });
+      whereClause.OR = [
+        { assignedBy: { in: assignedByIds } },
+        ...(ownerList.length > 0 ? [{ owner: { in: ownerList, mode: 'insensitive' } }] : [])
+      ];
     }
+
+    const tasks = await prisma.task.findMany({
+      where: whereClause,
+      include: { stage: true },
+      orderBy: { createdAt: 'desc' },
+      take,
+      ...(cursorId ? { skip: 1, cursor: { id: cursorId } } : {})
+    });
 
     // --- ENRICH WITH HUMAN NICKNAMES (assignedByName & lastModifiedByName) ---
     const userIds = [...new Set([
@@ -212,7 +210,7 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
 
     // Enforce Permission Matrix: Admin & Creator can edit; Assignee & Others are strictly Read-only
     // Enforce Permission Matrix: Admin & Creator can edit; Assignee & Others are strictly Read-only
-    const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+    const isAdmin = Boolean(user.profile?.canAccessSettings || user.isSuperAdmin);
     const userNick = (user.nickname || user.profile?.nickname || '').toLowerCase();
     const userEmail = (user.email || '').toLowerCase();
     const userName = (user.name || '').toLowerCase();
@@ -226,20 +224,51 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
       )
     );
 
-    // If not Admin and not Creator, only stage transitions or notes can be touched (Blueprint operations)
+    const taskOwner = String(existingTask.owner || '').toLowerCase();
+    const isOwner = Boolean(
+      taskOwner && (
+        taskOwner === user.id.toLowerCase() ||
+        taskOwner === userEmail ||
+        taskOwner === userNick ||
+        taskOwner === userName
+      )
+    );
+
+    // If not Admin, Creator, or Owner, deny all edits
+    if (!isAdmin && !isCreator && !isOwner) {
+      return NextResponse.json({
+        error: "Permission Denied: You do not have access to modify this task"
+      }, { status: 403 });
+    }
+
+    // If not Admin and not Creator, only stage transitions, notes, comments, or tags can be touched
     if (!isAdmin && !isCreator) {
       const allowedKeys = ['stageId', 'notes', 'comments', 'transitionId', 'tags'];
       const attemptedKeys = Object.keys(standardFields).filter(k => !allowedKeys.includes(k));
-      if (attemptedKeys.length > 0) {
+      if (attemptedKeys.length > 0 || customData !== undefined) {
         return NextResponse.json({
           error: "Permission Denied: Only Org Admin or Creator can edit this task"
         }, { status: 403 });
       }
     }
 
-    let updateData = { ...standardFields };
+    const WRITABLE_TASK_FIELDS = [
+      'taskName', 'startDateTime', 'dueDateTime', 'endDateTime',
+      'repeat', 'alert', 'notes', 'comments', 'owner', 'priority',
+      'relatedModule', 'relatedRecordId', 'taskAutomation'
+    ];
+    let updateData = {};
+    for (const key of WRITABLE_TASK_FIELDS) {
+      if (standardFields[key] !== undefined) {
+        updateData[key] = standardFields[key];
+      }
+    }
     if (stageId) updateData.stageId = stageId;
-    if (customData) updateData.customData = customData;
+    if (customData) {
+      updateData.customData = customData;
+      if (customData.dueDateTime && !updateData.dueDateTime) updateData.dueDateTime = customData.dueDateTime;
+      if (customData.startDateTime && !updateData.startDateTime) updateData.startDateTime = customData.startDateTime;
+    }
 
     // Save tags inside customData for Tasks
     if (tags !== undefined) {
@@ -259,12 +288,28 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
 
     // Validation: Start Date must be before Due Date (for Updates)
     if (updateData.startDateTime || updateData.dueDateTime) {
-      const existingTask = await prisma.task.findUnique({ where: { id: taskId }, select: { startDateTime: true, dueDateTime: true } });
-      if (existingTask) {
-        const finalStartDate = updateData.startDateTime || existingTask.startDateTime;
-        const finalDueDate = updateData.dueDateTime || existingTask.dueDateTime;
+      const taskDates = await prisma.task.findFirst({
+        where: { id: taskId, organizationId: user.organizationId },
+        select: { startDateTime: true, dueDateTime: true }
+      });
+      if (taskDates) {
+        const finalStartDate = updateData.startDateTime || taskDates.startDateTime;
+        const finalDueDate = updateData.dueDateTime || taskDates.dueDateTime;
         if (finalStartDate && finalDueDate && new Date(finalStartDate) > new Date(finalDueDate)) {
           return NextResponse.json({ error: "Start Date cannot be after Due Date" }, { status: 400 });
+        }
+      }
+    }
+
+    // Auto-reset Overdue -> Pending if dueDateTime is updated to a future time
+    if (updateData.dueDateTime && new Date(updateData.dueDateTime) > new Date()) {
+      if (existingTask.stage?.name?.toLowerCase() === 'overdue' && !updateData.stageId) {
+        const pendingStage = await prisma.stage.findFirst({
+          where: { blueprintId: existingTask.blueprintId, name: { equals: 'Pending', mode: 'insensitive' } }
+        });
+        if (pendingStage) {
+          updateData.stageId = pendingStage.id;
+          updateData.completionSource = null;
         }
       }
     }
@@ -272,7 +317,12 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
     // Auto-fill End Date & Completion Source if stage is changed manually
     let isTransitioningToCompleted = false;
     if (updateData.stageId) {
-      const newStage = await prisma.stage.findUnique({ where: { id: updateData.stageId } });
+      const newStage = await prisma.stage.findFirst({
+        where: { id: updateData.stageId, blueprintId: existingTask.blueprintId }
+      });
+      if (!newStage) {
+        return NextResponse.json({ error: "Invalid stageId for this blueprint" }, { status: 400 });
+      }
       const prevStageName = existingTask.stage?.name?.toLowerCase() || '';
 
       // Whenever a user updates the stage manually, set completionSource = 'Manual'
@@ -284,6 +334,10 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
         if (prevStageName !== 'completed') {
           isTransitioningToCompleted = true;
         }
+      } else if (newStage && prevStageName === 'completed') {
+        // Reopening from Completed -> clear endDateTime and completionSource
+        updateData.endDateTime = null;
+        updateData.completionSource = null;
       }
     }
 

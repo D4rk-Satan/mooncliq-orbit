@@ -192,7 +192,7 @@ export default function TaskPage() {
     // Boss Rule: Completed task CANNOT be deleted by anyone!
     if (isTaskCompleted(task)) return false;
 
-    const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN';
+    const isAdmin = Boolean(currentUser.profile?.canAccessSettings || currentUser.isSuperAdmin);
     const currentUserId = currentUser.id || '';
     const currentUserEmail = (currentUser.email || '').toLowerCase();
     const currentNick = (currentUser.profile?.nickname || '').toLowerCase();

@@ -6,7 +6,11 @@ import { getDefaultBlueprintData } from '@/utils/blueprintDefaults';
 const INTERNAL_TOKEN_PREFIX = "orbit_internal_";
 
 function getInternalSecret() {
-  return process.env.INTERNAL_API_SECRET || process.env.CRON_SECRET || "mooncliq-default-cron-secret-2026";
+  const secret = process.env.INTERNAL_API_SECRET;
+  if (!secret) {
+    throw new Error("INTERNAL_API_SECRET environment variable is not configured");
+  }
+  return secret;
 }
 
 /**
@@ -97,6 +101,7 @@ export async function getAuthUser(request) {
     if (userCache.has(userId)) {
       const cached = userCache.get(userId);
       if (Date.now() - cached.timestamp < CACHE_TTL_MS) {
+        if (cached.user?.isActive === false) return null;
         return cached.user;
       } else {
         userCache.delete(userId); // Expired
@@ -105,10 +110,11 @@ export async function getAuthUser(request) {
 
     // Check if user exists in database
     let user = await prisma.user.findUnique({
+
       where: { id: userId },
       include: { organization: true, profile: true }
     });
-
+    if (user && user.isActive === false) return null;
     // --- NAYA MIGRATION LOGIC YAHAN SE SHURU ---
     if (!user && email) {
       // Check if user exists by email (Migrated User Case)

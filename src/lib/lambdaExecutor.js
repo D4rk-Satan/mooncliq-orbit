@@ -50,7 +50,6 @@ export async function runScriptInLambda(code, context) {
         event: context.event,
         console,
         fetch,
-        prisma,
       };
       vm.createContext(sandbox);
       const result = await vm.runInContext(scriptStr, sandbox);

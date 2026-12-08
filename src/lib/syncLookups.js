@@ -40,8 +40,8 @@ export async function executeBiDirectionalSync(organizationId, sourceModuleType,
       for (const targetId of targetIds) {
         const targetModelName = field.targetModule.toLowerCase();
         
-        const targetDbRecord = await prisma[targetModelName].findUnique({
-          where: { id: targetId }
+        const targetDbRecord = await prisma[targetModelName].findFirst({
+          where: { id: targetId, organizationId: sourceRecord.organizationId }
         });
 
         if (targetDbRecord) {

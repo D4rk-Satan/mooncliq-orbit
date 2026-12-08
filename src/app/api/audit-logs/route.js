@@ -15,8 +15,8 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const recordId = searchParams.get('recordId');
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10));
 
     if (!recordId) {
       return NextResponse.json({ error: "recordId is required" }, { status: 400 });

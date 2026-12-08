@@ -25,7 +25,7 @@ export async function DELETE(request, context) {
         }, { status: 403 });
       }
 
-      const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+      const isAdmin = Boolean(user.profile?.canAccessSettings || user.isSuperAdmin);
       const userNick = (user.profile?.nickname || user.nickname || '').toLowerCase();
       const userEmail = (user.email || '').toLowerCase();
       const taskAssignedBy = String(task.assignedBy || '').toLowerCase();

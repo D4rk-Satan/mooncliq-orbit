@@ -142,7 +142,8 @@ export async function DELETE(request) {
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
-    
+    const targetProfileId = searchParams.get('targetProfileId');
+
     const existing = await prisma.profile.findUnique({ where: { id }});
     if (!existing || existing.organizationId !== user.organizationId) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -151,7 +152,20 @@ export async function DELETE(request) {
     // Check if in use
     const usersCount = await prisma.user.count({ where: { profileId: id }});
     if (usersCount > 0) {
-        return NextResponse.json({ error: "Cannot delete profile that is assigned to users" }, { status: 400 });
+        if (!targetProfileId || targetProfileId === id) {
+            return NextResponse.json({ error: "Cannot delete profile that is assigned to users" }, { status: 400 });
+        }
+        const targetProfile = await prisma.profile.findFirst({
+            where: { id: targetProfileId, organizationId: user.organizationId }
+        });
+        if (!targetProfile) {
+            return NextResponse.json({ error: "Target profile not found" }, { status: 404 });
+        }
+        await prisma.$transaction([
+            prisma.user.updateMany({ where: { profileId: id, organizationId: user.organizationId }, data: { profileId: targetProfileId } }),
+            prisma.profile.delete({ where: { id } })
+        ]);
+        return NextResponse.json({ success: true, migratedUsers: usersCount });
     }
 
     await prisma.profile.delete({ where: { id }});

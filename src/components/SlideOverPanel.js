@@ -74,13 +74,17 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
 
   // Fetch paginated audit history when user switches to 'Activity' tab (Lazy-load 10 records)
   useEffect(() => {
+    setActivityLogs([]);
+    setTotalActivityCount(0);
+    setHasMoreActivity(false);
     if (activeTab === 'Activity' && lead?.id) {
-      // If no logs yet for this record, fetch page 1
-      fetchActivityLogs(1, true);
+      const controller = new AbortController();
+      fetchActivityLogs(1, true, controller.signal);
+      return () => controller.abort();
     }
   }, [activeTab, lead?.id]);
 
-  const fetchActivityLogs = async (pageNum = 1, isReset = false) => {
+  const fetchActivityLogs = async (pageNum = 1, isReset = false, signal = undefined) => {
     if (!lead?.id) return;
     setIsLoadingActivity(true);
     try {
@@ -90,7 +94,8 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
       if (!token) return;
 
       const res = await fetch(`/api/audit-logs?recordId=${lead.id}&page=${pageNum}&limit=10`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        signal
       });
 
       if (res.ok) {
@@ -101,6 +106,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
         setActivityPage(pageNum);
       }
     } catch (err) {
+      if (err.name === 'AbortError') return;
       console.error("Failed to load audit activity logs:", err);
     } finally {
       setIsLoadingActivity(false);
@@ -242,7 +248,9 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!isOpen) return;
+      if (!isOpen || modalMode !== null) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         if (hasNext && onNext) onNext();
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
@@ -299,9 +307,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
     if (currentUser && lead) {
       const isAdmin = Boolean(
         currentUser.profile?.canAccessSettings ||
-        currentUser.isSuperAdmin ||
-        currentUser.role === 'ADMIN' ||
-        currentUser.role === 'SUPER_ADMIN'
+        currentUser.isSuperAdmin
       );
       const userIds = [
         currentUser.id,
@@ -1372,13 +1378,19 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
                           const session = await fetchAuthSession();
                           const token = session.tokens?.idToken?.toString();
 
-                          const res = await fetch('/api/leads', {
+                          const modType = (blueprint?.moduleType || 'lead').toLowerCase();
+                          const tagEndpoint = modType === 'task' ? '/api/tasks' : (modType === 'deal' ? '/api/deals' : '/api/leads');
+                          const tagPayload = modType === 'task'
+                            ? { taskId: lead.id, tags: newTags.map(t => t.id) }
+                            : (modType === 'deal' ? { dealId: lead.id, tags: newTags.map(t => t.id) } : { leadId: lead.id, tags: newTags.map(t => t.id) });
+
+                          const res = await fetch(tagEndpoint, {
                             method: 'PATCH',
                             headers: {
                               'Content-Type': 'application/json',
                               'Authorization': token ? `Bearer ${token}` : ''
                             },
-                            body: JSON.stringify({ leadId: lead.id, tags: newTags.map(t => t.id) })
+                            body: JSON.stringify(tagPayload)
                           });
 
                           if (res.ok && onLeadUpdate) {
@@ -1506,7 +1518,7 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
               const currentUserId = currentUser?.id || '';
               const currentUserEmail = (currentUser?.email || '').toLowerCase();
               const currentNick = (currentUser?.profile?.nickname || '').toLowerCase();
-              const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+              const isAdmin = Boolean(currentUser?.profile?.canAccessSettings || currentUser?.isSuperAdmin);
               const taskAssignedBy = String(lead?.assignedBy || '').toLowerCase();
               const isCreator = taskAssignedBy && (taskAssignedBy === currentUserId.toLowerCase() || taskAssignedBy === currentUserEmail || taskAssignedBy === currentNick);
 

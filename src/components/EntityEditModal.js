@@ -120,6 +120,13 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
   };
 
   const handleSave = async (formData) => {
+    if (moduleName?.toLowerCase().includes('task') && formData.startDateTime && formData.dueDateTime) {
+      const minDue = new Date(formData.startDateTime).getTime() + 10 * 60000;
+      if (new Date(formData.dueDateTime).getTime() < minDue) {
+        alert("Due Date must be at least 10 minutes after Start Date");
+        return;
+      }
+    }
     setIsSaving(true);
     try {
       const { fetchAuthSession } = await import('aws-amplify/auth');
@@ -395,7 +402,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                       const currentUserEmail = (userInfo?.email || currentUser?.email || '').toLowerCase();
                       const currentNick = (userInfo?.nickname || currentUser?.profile?.nickname || '').toLowerCase();
                       const currentUserName = (userInfo?.name || currentUser?.name || '').toLowerCase();
-                      const isAdmin = userInfo?.role === 'ADMIN' || userInfo?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+                      const isAdmin = Boolean(userInfo?.profile?.canAccessSettings || userInfo?.isSuperAdmin || currentUser?.profile?.canAccessSettings || currentUser?.isSuperAdmin);
                       const taskAssignedBy = String(editData?.assignedBy || entity?.assignedBy || '').toLowerCase();
                       const isCreator = taskAssignedBy && (
                         taskAssignedBy === currentUserId.toLowerCase() ||
@@ -411,7 +418,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                     const currentUserEmail = (userInfo?.email || currentUser?.email || '').toLowerCase();
                     const currentNick = (userInfo?.nickname || currentUser?.profile?.nickname || '').toLowerCase();
                     const currentUserName = (userInfo?.name || currentUser?.name || '').toLowerCase();
-                    const isAdmin = userInfo?.role === 'ADMIN' || userInfo?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+                    const isAdmin = Boolean(userInfo?.profile?.canAccessSettings || userInfo?.isSuperAdmin || currentUser?.profile?.canAccessSettings || currentUser?.isSuperAdmin);
                     const taskAssignedBy = String(editData?.assignedBy || entity?.assignedBy || '').toLowerCase();
                     const isCreator = taskAssignedBy && (
                       taskAssignedBy === currentUserId.toLowerCase() ||
@@ -597,7 +604,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                       const currentNick = (userInfo?.nickname || currentUser?.profile?.nickname || '').toLowerCase();
                       const currentUserName = (userInfo?.name || currentUser?.name || '').toLowerCase();
 
-                      const isAdmin = userInfo?.role === 'ADMIN' || userInfo?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+                      const isAdmin = Boolean(userInfo?.profile?.canAccessSettings || userInfo?.isSuperAdmin || currentUser?.profile?.canAccessSettings || currentUser?.isSuperAdmin);
 
                       // Check if current user is Creator (assignedBy)
                       const taskAssignedBy = String(editData?.assignedBy || entity?.assignedBy || '').toLowerCase();
@@ -657,6 +664,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                               <DynamicField
                                 field={fieldWithOptions}
                                 value={controllerField.value || ''}
+                                formData={watch()}
                                 readOnly={isReadOnlyField}
                                 onBlur={controllerField.onBlur}
                                 onChange={(name, val) => {

@@ -74,7 +74,7 @@ model User {
   role                String? // Job title (e.g. Sales Manager)
   onboardingCompleted Boolean      @default(false)
   organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  profile             Profile?     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profile             Profile?     @relation(fields: [profileId], references: [id], onDelete: Restrict)
   reportsTo           User?        @relation("ManagerHierarchy", fields: [reportsToId], references: [id], onDelete: SetNull)
   subordinates        User[]       @relation("ManagerHierarchy")
 }
@@ -213,9 +213,9 @@ model Lead {
   state            String?
   street           String?
   zipCode          String?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
   tags             Tag[]        @relation("LeadToTag")
 }
 
@@ -275,9 +275,9 @@ model Account {
   status           String       @default("Active")
   taxId            String?
   teamSize         Int?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
 }
 
 model Product {
@@ -299,9 +299,9 @@ model Product {
   status           String       @default("Active")
   totalRevenue     Float?
   unitPrice        Float?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, sku])
 }
@@ -331,9 +331,16 @@ model Task {
   relatedModule    String?
   relatedRecordId  String?
   taskAutomation   String?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, owner, createdAt(sort: Desc)])
+  @@index([organizationId, assignedBy, createdAt(sort: Desc)])
+  @@index([organizationId, stageId, dueDateTime])
+  @@index([dueDateTime, stageId])
+  @@index([organizationId, relatedModule, relatedRecordId])
 }
 
 model Deal {

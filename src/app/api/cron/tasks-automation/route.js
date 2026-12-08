@@ -34,12 +34,25 @@ function appendSystemNote(existingNotes, noteText) {
 export async function GET(request) {
     try {
         // 1. Security Check (CRON Secret Verification)
+        const expectedSecret = process.env.CRON_SECRET;
+        if (!expectedSecret) {
+            return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET missing' }, { status: 500 });
+        }
+
         const authHeader = request.headers.get('authorization') || '';
         const cronSecretHeader = request.headers.get('x-cron-secret') || '';
-        const expectedSecret = process.env.CRON_SECRET || 'mooncliq-default-cron-secret-2026';
-
         const token = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : '';
-        const isAuthorized = cronSecretHeader === expectedSecret || token === expectedSecret;
+
+        const cryptoMod = await import('crypto');
+        const safeCompare = (a, b) => {
+            if (!a || !b) return false;
+            const bufA = Buffer.from(a, 'utf8');
+            const bufB = Buffer.from(b, 'utf8');
+            if (bufA.length !== bufB.length) return false;
+            return cryptoMod.timingSafeEqual(bufA, bufB);
+        };
+
+        const isAuthorized = safeCompare(cronSecretHeader, expectedSecret) || safeCompare(token, expectedSecret);
 
         if (!isAuthorized) {
             return NextResponse.json({ error: 'Unauthorized: Invalid Cron Secret' }, { status: 401 });
@@ -237,6 +250,7 @@ export async function GET(request) {
                 if (shouldRun && wf.code) {
                     await runScriptInLambda(wf.code, {
                         event: 'Scheduled',
+                        organizationId: wf.organizationId,
                         scheduledAt: now.toISOString(),
                         workflowName: wf.name
                     });
