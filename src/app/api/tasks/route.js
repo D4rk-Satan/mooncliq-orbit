@@ -282,7 +282,7 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
     }
 
     const WRITABLE_TASK_FIELDS = [
-      'taskName', 'startDateTime', 'dueDateTime', 'endDateTime',
+      'taskName', 'dueDateTime', 'endDateTime',
       'repeat', 'alert', 'notes', 'comments', 'owner', 'priority',
       'relatedModule', 'relatedRecordId', 'taskAutomation'
     ];

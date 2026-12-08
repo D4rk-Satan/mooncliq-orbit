@@ -594,6 +594,9 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
                     let isReadOnlyField = field.readOnly;
 
                     if (isTask) {
+                      if (field.name === 'startDateTime') {
+                        isReadOnlyField = true;
+                      }
                       const currentStageObj = blueprint?.stages?.find(s => s.id === (entity?.stageId || entity?.stage?.id));
                       const stageName = (entity?.stage?.name || entity?.stageName || currentStageObj?.name || '').toLowerCase().trim();
                       const isCompleted = stageName === 'completed';
