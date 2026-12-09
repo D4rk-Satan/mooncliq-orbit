@@ -6,6 +6,7 @@ import { executeBackendWorkflows } from '../../../utils/workflowEngine';
 import { withPermission } from '../../../lib/rbac';
 import { scheduleTaskDueCheck, scheduleTaskAlert } from '../../../lib/delayScheduler';
 import { getSubordinateUserIds, getUserIdentifiersList } from '../../../lib/hierarchy';
+import { sendTaskWhatsAppAlert } from '../../../lib/whatsappTaskAlert';
 
 export const POST = withPermission('Task', 'create', async (request, user) => {
   try {
@@ -112,7 +113,7 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
             { name: { equals: task.owner, mode: 'insensitive' } }
           ]
         },
-        select: { email: true }
+        select: { email: true, whatsappNumber: true, whatsappAlertsEnabled: true }
       });
       if (ownerUser?.email) {
         await prisma.notification.create({
@@ -125,6 +126,12 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
             actionUrl: '/task'
           }
         }).catch(() => {});
+        await sendTaskWhatsAppAlert({
+          organizationId: user.organizationId,
+          targetUser: ownerUser,
+          statusLabel: 'New Task Assigned',
+          task
+        });
       }
     }
 
@@ -485,20 +492,28 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
             { name: { equals: r, mode: 'insensitive' } }
           ])
         },
-        select: { email: true }
+        select: { email: true, whatsappNumber: true, whatsappAlertsEnabled: true }
       });
-      const uniqueEmails = Array.from(new Set(matchedUsers.map(u => u.email).filter(Boolean)));
-      for (const recipientEmail of uniqueEmails) {
+      const seenEmails = new Set();
+      for (const matchedUser of matchedUsers) {
+        if (!matchedUser?.email || seenEmails.has(matchedUser.email)) continue;
+        seenEmails.add(matchedUser.email);
         await prisma.notification.create({
           data: {
             organizationId: user.organizationId,
-            userEmail: recipientEmail,
+            userEmail: matchedUser.email,
             title: 'Task Completed',
             message: updatedTask.taskName,
             type: 'TASK_COMPLETED',
             actionUrl: '/task'
           }
         }).catch(() => {});
+        await sendTaskWhatsAppAlert({
+          organizationId: user.organizationId,
+          targetUser: matchedUser,
+          statusLabel: 'Completed',
+          task: updatedTask
+        });
       }
     }
 

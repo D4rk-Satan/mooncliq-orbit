@@ -182,7 +182,6 @@ export function getDefaultBlueprintData(mod) {
                     { name: 'dueDateTime', label: 'Due Date & Time', type: 'Datetime', isRequired: true, isSystemField: true, sectionName: 'Scheduling', orderIndex: 8 },
                     // endDateTime ko form se chhupane ke liye aage isHidden: true add kiya
                     { name: 'endDateTime', label: 'End Date & Time', type: 'Datetime', isRequired: false, isSystemField: true, sectionName: 'Scheduling', orderIndex: 9, isHidden: true },
-                    { name: 'alert', label: 'Alert', type: 'Select', options: ['None', '5 mins before', '15 mins before', '30 mins before', '1 hour before', 'Custom'], isRequired: false, isSystemField: true, sectionName: 'Scheduling', orderIndex: 10 },
                     { name: 'repeat', label: 'Repeat', type: 'Select', options: ['None', 'Daily', 'Weekly', 'Monthly', 'Yearly', 'Custom'], isRequired: false, isSystemField: true, sectionName: 'Scheduling', orderIndex: 11 },
 
                     // ----------------- AUTOMATION -----------------

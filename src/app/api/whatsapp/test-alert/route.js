@@ -38,8 +38,16 @@ export async function POST(request) {
         to,
         type: 'template',
         template: {
-          name: 'hello_world',
-          language: { code: 'en_US' }
+          name: 'test_reminder',
+          language: { code: 'en_US' },
+          components: [
+            {
+              type: 'body',
+              parameters: [
+                { type: 'text', text: user.nickname || user.name || 'Team Member' }
+              ]
+            }
+          ]
         }
       })
     });

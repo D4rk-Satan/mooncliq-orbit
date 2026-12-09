@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { dispatchAlert } from '@/lib/alertDispatcher';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/auth';
 import { getSubordinateUserIds, getUserIdentifiersList } from '@/lib/hierarchy';
@@ -184,6 +185,15 @@ export async function POST(request) {
         });
 
         const enrichedNewRecord = await enrichWithUserNames(newRecord);
+        const mod = await prisma.customModule.findUnique({ where: { id: customModuleId }, select: { name: true } });
+        if (mod?.name) {
+            await dispatchAlert({
+                organizationId: user.organizationId,
+                moduleType: mod.name,
+                event: 'record.created',
+                record: newRecord
+            });
+        }
         return NextResponse.json(enrichedNewRecord, { status: 201 });
     } catch (error) {
         console.error("Error creating custom record:", error);

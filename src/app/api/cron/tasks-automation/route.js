@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '../../../../lib/prisma';
 import { runScriptInLambda } from '../../../../lib/lambdaExecutor';
+import { sendTaskWhatsAppAlert } from '@/lib/whatsappTaskAlert';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,7 @@ function appendSystemNote(existingNotes, noteText) {
 
 export async function GET(request) {
     try {
-        // 1. Security Check (CRON Secret Verification)
+
         const expectedSecret = process.env.CRON_SECRET;
         if (!expectedSecret) {
             return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET missing' }, { status: 500 });
@@ -227,14 +228,14 @@ export async function GET(request) {
                                 { name: { equals: task.owner, mode: 'insensitive' } }
                             ]
                         },
-                        select: { email: true }
+                        select: { email: true, whatsappNumber: true, whatsappAlertsEnabled: true }
                     });
                     if (!ownerUser?.email) continue;
 
                     const PRIORITY_NOTIFICATION_RULES = {
-                        low:    { beforeDueMins: 10, onDue: false, repeatMins: 0 },
-                        medium: { beforeDueMins: 10, onDue: true,  repeatMins: 0 },
-                        high:   { beforeDueMins: 10, onDue: true,  repeatMins: 30 }
+                        low: { beforeDueMins: 10, onDue: false, repeatMins: 0 },
+                        medium: { beforeDueMins: 10, onDue: true, repeatMins: 0 },
+                        high: { beforeDueMins: 10, onDue: true, repeatMins: 30 }
                     };
                     const pKey = String(task.priority || 'medium').toLowerCase();
                     const rule = PRIORITY_NOTIFICATION_RULES[pKey] || PRIORITY_NOTIFICATION_RULES.medium;
@@ -260,9 +261,15 @@ export async function GET(request) {
                                 type: 'TASK_REMINDER',
                                 actionUrl: '/task'
                             }
-                        }).catch(() => {});
+                        }).catch(() => { });
                         notified.preDue = true;
                         notifiedChanged = true;
+                        await sendTaskWhatsAppAlert({
+                            organizationId: task.organizationId,
+                            targetUser: ownerUser,
+                            statusLabel: `Due in ${rule.beforeDueMins} mins`,
+                            task
+                        });
                     }
 
                     // 2. On Due / Overdue
@@ -276,10 +283,16 @@ export async function GET(request) {
                                 type: 'TASK_OVERDUE',
                                 actionUrl: '/task'
                             }
-                        }).catch(() => {});
+                        }).catch(() => { });
                         notified.onDue = true;
                         notified.lastRepeatAt = now.toISOString();
                         notifiedChanged = true;
+                        await sendTaskWhatsAppAlert({
+                            organizationId: task.organizationId,
+                            targetUser: ownerUser,
+                            statusLabel: 'Overdue',
+                            task
+                        });
                     }
 
                     // 3. High Priority Repeat every 30 mins until Completed
@@ -295,9 +308,15 @@ export async function GET(request) {
                                     type: 'TASK_REMINDER',
                                     actionUrl: '/task'
                                 }
-                            }).catch(() => {});
+                            }).catch(() => { });
                             notified.lastRepeatAt = now.toISOString();
                             notifiedChanged = true;
+                            await sendTaskWhatsAppAlert({
+                                organizationId: task.organizationId,
+                                targetUser: ownerUser,
+                                statusLabel: 'High Priority Reminder',
+                                task
+                            });
                         }
                     }
 
@@ -305,7 +324,7 @@ export async function GET(request) {
                         await prisma.task.update({
                             where: { id: task.id },
                             data: { customData: { ...cData, notified } }
-                        }).catch(() => {});
+                        }).catch(() => { });
                     }
                 }
             } catch (err) {

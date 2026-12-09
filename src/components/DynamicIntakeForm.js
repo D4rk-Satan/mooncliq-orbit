@@ -519,6 +519,7 @@ export default function DynamicIntakeForm({ moduleType, moduleName, isOpen, onCl
                               <div style={{ width: '100%', gridColumn: (field.type?.toLowerCase() === 'address' || field.type?.toLowerCase() === 'subform') ? '1 / -1' : 'auto' }}> */}
 
                       {sectionFields.map(field => {
+                        if ((moduleType || '').toLowerCase() === 'task' && field.name === 'alert') return null;
                         const stateOverride = standardFieldStates?.[field.name];
 
                         let dynamicOptions = getDynamicFieldOptions(field, { userInfo, customModules, taskAutomationOptions });

@@ -568,6 +568,7 @@ const EntityEditModal = ({ isOpen, onClose, entity, blueprint, onUpdate, current
 
 
                   {sectionFields.map(field => {
+                    if (moduleName?.toLowerCase().includes('task') && field.name === 'alert') return null;
                     const isStandard = standardFields.includes(field.name);
                     const value = isStandard ? editData[field.name] : editData.customData?.[field.name];
                     let dynamicOptions = getDynamicFieldOptions(field, { userInfo, customModules });

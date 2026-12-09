@@ -11,6 +11,34 @@ export default function NotificationBell({ isCollapsed = false }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const popoverRef = useRef(null);
+  const prevUnreadRef = useRef(null);
+
+  const playNotificationChime = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const playNote = (freq, start, duration) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.12, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration);
+      };
+
+      // Crisp two-note ascending bell ding (D5 -> A5)
+      playNote(587.33, now, 0.18);
+      playNote(880, now + 0.09, 0.28);
+    } catch (e) {}
+  };
 
   // Fetch notifications
   const fetchNotifications = async () => {
@@ -25,8 +53,13 @@ export default function NotificationBell({ isCollapsed = false }) {
       });
       if (res.ok) {
         const data = await res.json();
+        const newCount = data.unreadCount || 0;
+        if (prevUnreadRef.current !== null && newCount > prevUnreadRef.current) {
+          playNotificationChime();
+        }
+        prevUnreadRef.current = newCount;
         setNotifications(data.notifications || []);
-        setUnreadCount(data.unreadCount || 0);
+        setUnreadCount(newCount);
       }
     } catch (err) {
       console.error("Failed to load notifications:", err);

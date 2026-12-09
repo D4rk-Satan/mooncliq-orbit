@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar from "../../components/Sidebar";
 import DynamicField from "../../components/FieldRegistry";
+import AlertsSettingsView from "../../components/AlertsSettingsView";
 import { ReactFlow, Controls, Background, applyNodeChanges, applyEdgeChanges, addEdge, Handle, Position } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import dagre from 'dagre';
@@ -21,7 +22,7 @@ import {
   Hammer, Settings, Ruler, Scale, ClipboardList, Tags, PenTool,
   HardHat, Droplet, Zap, Flame, Ship, Train, Sprout, Barcode,
   Receipt, ShieldCheck, Fan, Archive, Layers, Briefcase, Activity,
-  Search, Sliders, Code2, Users, CreditCard, MessageSquare, ChevronRight, ArrowLeft
+  Search, Sliders, Code2, Users, CreditCard, MessageSquare, ChevronRight, ArrowLeft, Bell
 } from 'lucide-react';
 import GlobalLoader from "../../components/ui/GlobalLoader";
 import ComingSoonView from "../../components/ui/ComingSoonView";
@@ -1707,6 +1708,31 @@ export default function SettingsPage() {
                   </div>
                 )}
 
+                {(!hubSearchQuery || ['notification', 'notifications', 'alert', 'alerts', 'whatsapp'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
+                  <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#eff6ff', color: '#2ceb25ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Bell size={18} />
+                      </div>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>Notifications</h3>
+                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>In-app &amp; WhatsApp alert rules</span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                      <button
+                        onClick={() => setCurrentView('alerts')}
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', padding: '0.65rem 0.75rem', background: 'none', border: 'none', cursor: 'pointer', color: '#334155', fontSize: '0.9rem', borderRadius: '6px', fontWeight: 500, transition: 'all 0.15s' }}
+                        onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#54f32cff'; }}
+                        onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
+                      >
+                        <span>Alerts</span>
+                        <ChevronRight size={15} color="#94a3b8" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
               </div>
             </div>
           ) : (
@@ -2065,6 +2091,35 @@ export default function SettingsPage() {
                         </div>
                       </div>
 
+                      <div>
+                        <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#94a3b8', padding: '0.25rem 0.75rem', marginBottom: '0.25rem' }}>
+                          Notifications
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <button
+                            onClick={() => setCurrentView('alerts')}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px',
+                              padding: '0.55rem 0.75rem',
+                              borderRadius: '6px',
+                              border: 'none',
+                              fontSize: '0.875rem',
+                              fontWeight: currentView === 'alerts' ? 600 : 500,
+                              color: currentView === 'alerts' ? '#25eb2cff' : '#475569',
+                              background: currentView === 'alerts' ? '#eff6ff' : 'transparent',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              transition: 'all 0.15s'
+                            }}
+                          >
+                            <Bell size={16} />
+                            <span>Alerts</span>
+                          </button>
+                        </div>
+                      </div>
+
                     </div>
                   </div>
                 </div>
@@ -2103,6 +2158,7 @@ export default function SettingsPage() {
                       {currentView === 'task-automation' && "Task Automation"}
                       {currentView === 'layout-builder' && `Layout Builder: ${selectedModule}`}
                       {currentView === 'billing' && "Billing & Wallet"}
+                      {currentView === 'alerts' && "Notifications & Alerts"}
                       {currentView === 'custom-modules' && "Custom Modules"}
                       {currentView === 'profile-settings' && "Organization Profile"}
                       {currentView === 'profiles' && "Roles & Profiles"}
@@ -4167,7 +4223,9 @@ export default function SettingsPage() {
                   )}
 
                   {/* BILLING TAB (Plug & Play mode shows ComingSoonView; set NEXT_PUBLIC_WHATSAPP_BILLING_MODE=bsp_credit_line to revive WalletDashboard) */}
-                  {currentView === 'billing' && (
+                  {currentView === 'alerts' && <AlertsSettingsView getAuthToken={getAuthToken} />}
+
+              {currentView === 'billing' && (
                     process.env.NEXT_PUBLIC_WHATSAPP_BILLING_MODE === 'bsp_credit_line' ? (
                       <WalletDashboard />
                     ) : (
