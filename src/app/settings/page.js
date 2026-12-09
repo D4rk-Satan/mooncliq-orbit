@@ -2220,81 +2220,81 @@ export default function SettingsPage() {
                             </table>
                           </div>
                           {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                            const eligibleTargets = profiles.filter(
+                              p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                            );
+                            return (
+                              <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                                <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                    <button
+                                      onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                      style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                  <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                    Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                  </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                  {eligibleTargets.length === 0 ? (
+                                    <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                      No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                    </div>
+                                  ) : (
+                                    <div style={{ marginBottom: '1rem' }}>
+                                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                        Reassign existing users to:
+                                      </label>
+                                      <select
+                                        value={deleteProfileModal.targetProfileId}
+                                        onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                        style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                      >
+                                        {eligibleTargets.map(p => (
+                                          <option key={p.id} value={p.id}>{p.name}</option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                  {deleteProfileModal.error && (
+                                    <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                      {deleteProfileModal.error}
+                                    </div>
+                                  )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                    <button
+                                      onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                      style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      onClick={confirmDeleteProfile}
+                                      disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                      style={{
+                                        padding: '0.5rem 1rem',
+                                        background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                        border: 'none',
+                                        borderRadius: '6px',
+                                        cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                        color: 'white',
+                                        fontWeight: 600
+                                      }}
+                                    >
+                                      {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })()}
 
-    </>
+                        </>
                       )}
                     </div>
                   )}
@@ -4274,81 +4274,81 @@ export default function SettingsPage() {
                             })}
                           </div>
                           {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                            const eligibleTargets = profiles.filter(
+                              p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                            );
+                            return (
+                              <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                                <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                    <button
+                                      onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                      style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                  <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                    Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                  </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                  {eligibleTargets.length === 0 ? (
+                                    <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                      No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                    </div>
+                                  ) : (
+                                    <div style={{ marginBottom: '1rem' }}>
+                                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                        Reassign existing users to:
+                                      </label>
+                                      <select
+                                        value={deleteProfileModal.targetProfileId}
+                                        onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                        style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                      >
+                                        {eligibleTargets.map(p => (
+                                          <option key={p.id} value={p.id}>{p.name}</option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                  {deleteProfileModal.error && (
+                                    <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                      {deleteProfileModal.error}
+                                    </div>
+                                  )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                    <button
+                                      onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                      style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      onClick={confirmDeleteProfile}
+                                      disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                      style={{
+                                        padding: '0.5rem 1rem',
+                                        background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                        border: 'none',
+                                        borderRadius: '6px',
+                                        cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                        color: 'white',
+                                        fontWeight: 600
+                                      }}
+                                    >
+                                      {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })()}
 
-    </>
+                        </>
                       )}
                     </div>
                   )}
@@ -5392,81 +5392,81 @@ export default function SettingsPage() {
                               </button>
                             </div>
                             {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                              const eligibleTargets = profiles.filter(
+                                p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                              );
+                              return (
+                                <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                                  <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                      <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                      <button
+                                        onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                        style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                      >
+                                        ✕
+                                      </button>
+                                    </div>
+                                    <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                      Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                    </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                    {eligibleTargets.length === 0 ? (
+                                      <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                        No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                      </div>
+                                    ) : (
+                                      <div style={{ marginBottom: '1rem' }}>
+                                        <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                          Reassign existing users to:
+                                        </label>
+                                        <select
+                                          value={deleteProfileModal.targetProfileId}
+                                          onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                          style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                        >
+                                          {eligibleTargets.map(p => (
+                                            <option key={p.id} value={p.id}>{p.name}</option>
+                                          ))}
+                                        </select>
+                                      </div>
+                                    )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                    {deleteProfileModal.error && (
+                                      <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                        {deleteProfileModal.error}
+                                      </div>
+                                    )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                      <button
+                                        onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                        style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        onClick={confirmDeleteProfile}
+                                        disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                        style={{
+                                          padding: '0.5rem 1rem',
+                                          background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                          color: 'white',
+                                          fontWeight: 600
+                                        }}
+                                      >
+                                        {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })()}
 
-    </>
+                          </>
                         )}
                       </div>
                     ))}
@@ -5815,9 +5815,6 @@ export default function SettingsPage() {
                   {/* WhatsApp Number & Alerts Toggle */}
                   <div style={{ marginBottom: '1.25rem', padding: '0.85rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                     <div style={{ marginBottom: '0.75rem' }}>
-                      <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.35rem', display: 'block' }}>
-                        WhatsApp Number (Alerts)
-                      </label>
                       <DynamicField
                         field={{ name: 'whatsappNumber', label: 'WhatsApp Number', type: 'phone' }}
                         value={editingMember.whatsappNumber || ''}
@@ -6147,81 +6144,81 @@ export default function SettingsPage() {
                         <option value="leadSource">Lead Source</option>
                         <option value="priority">Priority</option>
                         {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                          const eligibleTargets = profiles.filter(
+                            p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                          );
+                          return (
+                            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                              <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                  Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                {eligibleTargets.length === 0 ? (
+                                  <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                  </div>
+                                ) : (
+                                  <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                      Reassign existing users to:
+                                    </label>
+                                    <select
+                                      value={deleteProfileModal.targetProfileId}
+                                      onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                    >
+                                      {eligibleTargets.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                {deleteProfileModal.error && (
+                                  <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    {deleteProfileModal.error}
+                                  </div>
+                                )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    onClick={confirmDeleteProfile}
+                                    disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                    style={{
+                                      padding: '0.5rem 1rem',
+                                      background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                      color: 'white',
+                                      fontWeight: 600
+                                    }}
+                                  >
+                                    {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
-    </>
+                      </>
                     )}
                     {createBlueprintModal.module === 'Deal' && (
                       <>
@@ -6230,81 +6227,81 @@ export default function SettingsPage() {
                         <option value="priority">Priority</option>
                         <option value="lossReason">Loss Reason</option>
                         {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                          const eligibleTargets = profiles.filter(
+                            p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                          );
+                          return (
+                            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                              <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                  Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                {eligibleTargets.length === 0 ? (
+                                  <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                  </div>
+                                ) : (
+                                  <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                      Reassign existing users to:
+                                    </label>
+                                    <select
+                                      value={deleteProfileModal.targetProfileId}
+                                      onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                    >
+                                      {eligibleTargets.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                {deleteProfileModal.error && (
+                                  <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    {deleteProfileModal.error}
+                                  </div>
+                                )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    onClick={confirmDeleteProfile}
+                                    disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                    style={{
+                                      padding: '0.5rem 1rem',
+                                      background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                      color: 'white',
+                                      fontWeight: 600
+                                    }}
+                                  >
+                                    {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
-    </>
+                      </>
                     )}
                     {createBlueprintModal.module === 'Account' && (
                       <>
@@ -6312,162 +6309,162 @@ export default function SettingsPage() {
                         <option value="paymentTerms">Payment Terms</option>
                         <option value="status">Status</option>
                         {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                          const eligibleTargets = profiles.filter(
+                            p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                          );
+                          return (
+                            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                              <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                  Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                {eligibleTargets.length === 0 ? (
+                                  <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                  </div>
+                                ) : (
+                                  <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                      Reassign existing users to:
+                                    </label>
+                                    <select
+                                      value={deleteProfileModal.targetProfileId}
+                                      onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                    >
+                                      {eligibleTargets.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                {deleteProfileModal.error && (
+                                  <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    {deleteProfileModal.error}
+                                  </div>
+                                )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    onClick={confirmDeleteProfile}
+                                    disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                    style={{
+                                      padding: '0.5rem 1rem',
+                                      background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                      color: 'white',
+                                      fontWeight: 600
+                                    }}
+                                  >
+                                    {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
-    </>
+                      </>
                     )}
                     {createBlueprintModal.module === 'Product' && (
                       <>
                         <option value="category">Category</option>
                         <option value="status">Status</option>
                         {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                          const eligibleTargets = profiles.filter(
+                            p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                          );
+                          return (
+                            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                              <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                  Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                {eligibleTargets.length === 0 ? (
+                                  <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                  </div>
+                                ) : (
+                                  <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                      Reassign existing users to:
+                                    </label>
+                                    <select
+                                      value={deleteProfileModal.targetProfileId}
+                                      onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                    >
+                                      {eligibleTargets.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                {deleteProfileModal.error && (
+                                  <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    {deleteProfileModal.error}
+                                  </div>
+                                )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    onClick={confirmDeleteProfile}
+                                    disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                    style={{
+                                      padding: '0.5rem 1rem',
+                                      background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                      color: 'white',
+                                      fontWeight: 600
+                                    }}
+                                  >
+                                    {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
-    </>
+                      </>
                     )}
                     {createBlueprintModal.module === 'Task' && (
                       <>
@@ -6479,81 +6476,81 @@ export default function SettingsPage() {
                         <option value="taskAutomation">Task Automation</option>
                         <option value="completionSource">Completion Source</option>
                         {deleteProfileModal.isOpen && (() => {
-        const eligibleTargets = profiles.filter(
-          p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
-        );
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
-            <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
-                Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
-              </p>
+                          const eligibleTargets = profiles.filter(
+                            p => p.id !== deleteProfileModal.profile?.id && !p.canAccessSettings && p.name?.toLowerCase() !== 'superadmin'
+                          );
+                          return (
+                            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+                              <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Delete Profile</h3>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#64748b' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569' }}>
+                                  Are you sure you want to delete <strong>{deleteProfileModal.profile?.name}</strong>?
+                                </p>
 
-              {eligibleTargets.length === 0 ? (
-                <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
-                </div>
-              ) : (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
-                    Reassign existing users to:
-                  </label>
-                  <select
-                    value={deleteProfileModal.targetProfileId}
-                    onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
-                  >
-                    {eligibleTargets.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                                {eligibleTargets.length === 0 ? (
+                                  <div style={{ padding: '0.75rem', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    No other non-SuperAdmin profile is available to reassign users. Please create another profile first.
+                                  </div>
+                                ) : (
+                                  <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                                      Reassign existing users to:
+                                    </label>
+                                    <select
+                                      value={deleteProfileModal.targetProfileId}
+                                      onChange={(e) => setDeleteProfileModal(prev => ({ ...prev, targetProfileId: e.target.value }))}
+                                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', color: '#0f172a', background: 'white' }}
+                                    >
+                                      {eligibleTargets.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
 
-              {deleteProfileModal.error && (
-                <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  {deleteProfileModal.error}
-                </div>
-              )}
+                                {deleteProfileModal.error && (
+                                  <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                                    {deleteProfileModal.error}
+                                  </div>
+                                )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
-                  style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteProfile}
-                  disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
-                    color: 'white',
-                    fontWeight: 600
-                  }}
-                >
-                  {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                  <button
+                                    onClick={() => setDeleteProfileModal({ isOpen: false, profile: null, targetProfileId: '', isDeleting: false, error: '' })}
+                                    style={{ padding: '0.5rem 1rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#334155', fontWeight: 500 }}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    onClick={confirmDeleteProfile}
+                                    disabled={deleteProfileModal.isDeleting || eligibleTargets.length === 0}
+                                    style={{
+                                      padding: '0.5rem 1rem',
+                                      background: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? '#fca5a5' : '#dc2626',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: (deleteProfileModal.isDeleting || eligibleTargets.length === 0) ? 'not-allowed' : 'pointer',
+                                      color: 'white',
+                                      fontWeight: 600
+                                    }}
+                                  >
+                                    {deleteProfileModal.isDeleting ? 'Deleting...' : 'Delete & Reassign'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
-    </>
+                      </>
                     )}
                   </select>
                   <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>Blueprint will track changes made to this specific field.</p>

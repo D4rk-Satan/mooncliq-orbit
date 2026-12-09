@@ -18,19 +18,19 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Please enter a valid WhatsApp number' }, { status: 400 });
     }
 
-    const config = await prisma.whatsAppConfig.findFirst({
-      where: { organizationId: user.organizationId },
-      select: { phoneNumberId: true, accessToken: true }
+    const org = await prisma.organization.findUnique({
+      where: { id: user.organizationId },
+      select: { whatsappPhoneNumberId: true, whatsappAccessToken: true }
     });
 
-    if (!config?.phoneNumberId || !config?.accessToken) {
+    if (!org?.whatsappPhoneNumberId || !org?.whatsappAccessToken) {
       return NextResponse.json({ error: 'WhatsApp is not connected for your organization yet.' }, { status: 400 });
     }
 
-    const res = await fetch(`https://graph.facebook.com/v21.0/${config.phoneNumberId}/messages`, {
+    const res = await fetch(`https://graph.facebook.com/v21.0/${org.whatsappPhoneNumberId}/messages`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${config.accessToken}`,
+        'Authorization': `Bearer ${org.whatsappAccessToken}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
