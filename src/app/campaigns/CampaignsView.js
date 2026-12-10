@@ -47,7 +47,7 @@ export default function CampaignsPage() {
   const [tplCategory, setTplCategory] = useState('UTILITY');
   const [tplLanguage, setTplLanguage] = useState('en_US');
   const [tplBodyText, setTplBodyText] = useState('Hello {{1}}, thank you for connecting with us.');
-  const [tplSampleValues, setTplSampleValues] = useState(['Sample']);
+  const [tplSampleValues, setTplSampleValues] = useState(['{{1}}']);
   const [isSubmittingTpl, setIsSubmittingTpl] = useState(false);
 
   const tplBodyRef = useRef(null);
@@ -607,7 +607,7 @@ export default function CampaignsPage() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
-              {AUTOMATION_RECIPES.map((recipe) => {
+              {(typeof AUTOMATION_RECIPES !== 'undefined' ? AUTOMATION_RECIPES : []).map((recipe) => {
                 const matchedWf = workflows.find((w) => w.name === recipe.title);
                 const isOn = Boolean(matchedWf?.isActive);
                 const isBusy = togglingRecipeId === recipe.id;
@@ -706,7 +706,7 @@ export default function CampaignsPage() {
                 {templates.map((tpl) => {
                   const isApproved = tpl.status === 'APPROVED';
                   const isRejected = tpl.status === 'REJECTED';
-                  const rate = tpl.category === 'UTILITY' ? '₹0.20' : '₹0.95';
+
                   return (
                     <div key={tpl.id || tpl.name} style={{ background: theme.glassBg, backdropFilter: 'blur(16px)', borderRadius: '16px', border: theme.glassBorder, padding: '1.25rem', boxShadow: theme.glassShadow, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
                       <div>
@@ -721,7 +721,7 @@ export default function CampaignsPage() {
                             {tpl.status}
                           </span>
                           <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#475569', backgroundColor: '#f1f5f9', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                            {tpl.category} • {rate}
+                            {tpl.category}
                           </span>
                         </div>
 
@@ -733,7 +733,7 @@ export default function CampaignsPage() {
                         <div style={{ padding: '0.75rem', backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#334155', lineHeight: 1.5 }}>
                           {tpl.bodyText || 'No text body'}
                         </div>
-                        {tpl.rejectedReason && (
+                        {tpl.status === 'REJECTED' && tpl.rejectedReason && tpl.rejectedReason !== 'NONE' && (
                           <div style={{ marginTop: '0.5rem', fontSize: '0.7rem', color: '#be123c' }}>Reason: {tpl.rejectedReason}</div>
                         )}
                       </div>
@@ -814,7 +814,7 @@ export default function CampaignsPage() {
                     color: derivedCategory === 'UTILITY' ? '#047857' : '#6d28d9',
                     border: `1px solid ${derivedCategory === 'UTILITY' ? '#a7f3d0' : '#ddd6fe'}`,
                   }}>
-                    {derivedCategory} • ₹{derivedRate.toFixed(2)} / msg (Auto from Meta)
+                    {derivedCategory}
                   </span>
                 </div>
                 {templates.length > 0 ? (
@@ -826,11 +826,13 @@ export default function CampaignsPage() {
                     }}
                     style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontWeight: 500, outline: 'none' }}
                   >
-                    {templates.map((t) => (
-                      <option key={t.id || t.name} value={t.name}>
-                        {t.name} ({t.category} — {t.status})
-                      </option>
-                    ))}
+                    {templates
+                      .filter((t) => String(t.status || '').toUpperCase() === 'APPROVED')
+                      .map((t) => (
+                        <option key={t.id || t.name} value={t.name}>
+                          {t.name} ({t.category})
+                        </option>
+                      ))}
                   </select>
                 ) : (
                   <input
@@ -881,6 +883,21 @@ export default function CampaignsPage() {
                       );
                     })}
                   </div>
+                  {activeTemplateObj?.bodyText && (
+                    <div style={{ marginTop: '0.75rem', padding: '0.75rem', borderRadius: '10px', backgroundColor: '#dcfce7', border: '1px solid #86efac' }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#166534', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
+                        Live WhatsApp Preview
+                      </div>
+                      <div style={{ fontSize: '0.84rem', color: '#0f172a', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
+                        {activeTemplateObj.bodyText.replace(/\{\{(\d+)\}\}/g, (match, num) => {
+                          const mapped = variableMappings[num];
+                          if (!mapped) return match;
+                          if (mapped === 'static') return staticVarValues[num] || match;
+                          return `[${mapped}]`;
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1025,8 +1042,8 @@ export default function CampaignsPage() {
                   <label style={{ display: 'block', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>Category &amp; Language</label>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 85px', gap: '0.4rem' }}>
                     <select value={tplCategory} onChange={(e) => setTplCategory(e.target.value)} style={{ padding: '0.55rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontWeight: 600 }}>
-                      <option value="UTILITY">Utility (₹0.20)</option>
-                      <option value="MARKETING">Marketing (₹0.95)</option>
+                      <option value="UTILITY">Utility</option>
+                      <option value="MARKETING">Marketing</option>
                     </select>
                     <select value={tplLanguage} onChange={(e) => setTplLanguage(e.target.value)} style={{ padding: '0.55rem', borderRadius: '10px', border: '1px solid #cbd5e1' }}>
                       <option value="en_US">en_US</option>

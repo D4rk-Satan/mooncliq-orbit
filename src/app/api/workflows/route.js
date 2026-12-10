@@ -1,105 +1,115 @@
-import prisma from '../../../lib/prisma';
-import { getAuthUser } from '../../../lib/auth';
 import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getAuthUser } from '@/lib/auth';
 
-export async function GET(req) {
+export async function GET(request) {
   try {
-    const user = await getAuthUser(req);
+    const user = await getAuthUser(request);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { searchParams } = new URL(req.url);
-    const source = searchParams.get('source');
-
     const workflows = await prisma.workflowRule.findMany({
-      where: {
-        organizationId: user.organizationId,
-        ...(source ? { source } : {}),
-      },
+      where: { organizationId: user.organizationId },
       orderBy: { createdAt: 'desc' }
     });
 
     return NextResponse.json(workflows);
   } catch (error) {
-    console.error("GET /api/workflows error:", error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error fetching workflows:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
 
-export async function POST(req) {
+export async function POST(request) {
   try {
-    const user = await getAuthUser(req);
+    const user = await getAuthUser(request);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!user.profile?.canAccessSettings) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
-    const body = await req.json();
+    const body = await request.json();
+    const { name, moduleType, recordEvent, triggerCategory, triggerEvent, targetFields, code, isActive } = body;
+    if (!name || !moduleType) {
+      return NextResponse.json({ error: 'Name and moduleType are required' }, { status: 400 });
+    }
 
-    const workflow = await prisma.workflowRule.create({
+    const created = await prisma.workflowRule.create({
       data: {
         organizationId: user.organizationId,
-        moduleType: body.moduleType,
-        name: body.name,
-        recordEvent: body.recordEvent,
-        triggerCategory: body.triggerCategory,
-        triggerEvent: body.triggerEvent,
-        targetFields: body.targetFields || [],
-        code: body.code,
-        isActive: body.isActive ?? true,
-        source: body.source || 'WEBHOOK_ENGINE'
+        name: String(name).trim(),
+        moduleType: String(moduleType),
+        recordEvent: recordEvent || 'Created',
+        triggerCategory: triggerCategory || 'Record',
+        triggerEvent: triggerEvent || 'Created',
+        targetFields: Array.isArray(targetFields) ? targetFields : [],
+        code: code || '',
+        isActive: isActive !== undefined ? Boolean(isActive) : true
       }
     });
 
-    return NextResponse.json(workflow);
+    return NextResponse.json(created, { status: 201 });
   } catch (error) {
-    console.error("POST /api/workflows error:", error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error creating workflow:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
 
-export async function PUT(req) {
+export async function PUT(request) {
   try {
-    const user = await getAuthUser(req);
+    const user = await getAuthUser(request);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!user.profile?.canAccessSettings) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get('id');
-    const body = await req.json();
+    const id = request.nextUrl.searchParams.get('id');
+    const body = await request.json();
+    const targetId = id || body.id;
+    if (!targetId) return NextResponse.json({ error: 'Workflow id is required' }, { status: 400 });
 
-    const workflow = await prisma.workflowRule.updateMany({
-      where: { id, organizationId: user.organizationId },
-      data: {
-        moduleType: body.moduleType,
-        name: body.name,
-        recordEvent: body.recordEvent,
-        triggerCategory: body.triggerCategory,
-        triggerEvent: body.triggerEvent,
-        targetFields: body.targetFields || [],
-        code: body.code,
-        isActive: body.isActive ?? true,
-        ...(body.source ? { source: body.source } : {})
-      }
+    const existing = await prisma.workflowRule.findFirst({
+      where: { id: targetId, organizationId: user.organizationId }
+    });
+    if (!existing) return NextResponse.json({ error: 'Workflow not found' }, { status: 404 });
+
+    const allowed = ['name', 'moduleType', 'recordEvent', 'triggerCategory', 'triggerEvent', 'targetFields', 'code', 'isActive'];
+    const data = {};
+    for (const key of allowed) {
+      if (body[key] !== undefined) data[key] = body[key];
+    }
+
+    const updated = await prisma.workflowRule.update({
+      where: { id: targetId },
+      data
     });
 
-    return NextResponse.json(workflow);
+    return NextResponse.json(updated);
   } catch (error) {
-    console.error("PUT /api/workflows error:", error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error updating workflow:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
 
-export async function DELETE(req) {
+export async function DELETE(request) {
   try {
-    const user = await getAuthUser(req);
+    const user = await getAuthUser(request);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!user.profile?.canAccessSettings) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get('id');
+    const id = request.nextUrl.searchParams.get('id');
+    if (!id) return NextResponse.json({ error: 'Workflow id is required' }, { status: 400 });
 
-    await prisma.workflowRule.deleteMany({
+    const existing = await prisma.workflowRule.findFirst({
       where: { id, organizationId: user.organizationId }
     });
+    if (!existing) return NextResponse.json({ error: 'Workflow not found' }, { status: 404 });
 
+    await prisma.workflowRule.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/workflows error:", error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error deleting workflow:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

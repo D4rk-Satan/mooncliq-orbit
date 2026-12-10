@@ -43,12 +43,20 @@ export async function dispatchAlert({ organizationId, moduleType, event, record 
 
     for (const rule of rules) {
       try {
-        // 1. Evaluate optional condition
+        // 1. Evaluate optional conditions (supports multi-condition AND/OR + legacy single condition)
         const cond = rule.conditions || {};
-        if (cond.field) {
-          const actual = String(getFieldVal(cond.field)).toLowerCase().trim();
-          const expected = String(cond.value || '').toLowerCase().trim();
-          if (actual !== expected) continue;
+        const condRules = Array.isArray(cond.rules)
+          ? cond.rules.filter(c => c.field)
+          : (cond.field ? [{ field: cond.field, value: cond.value }] : []);
+        if (condRules.length > 0) {
+          const matchType = (cond.matchType || 'AND').toUpperCase();
+          const checkOne = (c) => {
+            const actual = String(getFieldVal(c.field)).toLowerCase().trim();
+            const expected = String(c.value || '').toLowerCase().trim();
+            return actual === expected;
+          };
+          const passed = matchType === 'OR' ? condRules.some(checkOne) : condRules.every(checkOne);
+          if (!passed) continue;
         }
 
         // 2. Resolve recipients

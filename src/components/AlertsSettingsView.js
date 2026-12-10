@@ -1,8 +1,20 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Bell, Plus, Trash2, MessageSquare, Webhook, CheckCircle2, X } from 'lucide-react';
+import { Bell, Plus, Trash2, Pencil, MessageSquare, Webhook, CheckCircle2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import DynamicField from './FieldRegistry';
+import SmartDateTimePicker from './SmartDateTimePicker';
+
+const MODULE_FIELDS = {
+  Task: ['taskName', 'priority', 'startDateTime', 'dueDateTime', 'endDateTime', 'owner', 'assignedBy', 'notes'],
+  Lead: ['fullName', 'companyName', 'email', 'phone', 'priority', 'owner', 'leadSource'],
+  Deal: ['dealName', 'companyName', 'dealValue', 'expectedCloseDate', 'owner'],
+  Account: ['companyName', 'email', 'phone', 'owner'],
+  TeamMembers: ['name', 'nickname', 'email', 'whatsappNumber']
+};
+
+const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const MODULES = [
   { value: 'Task', label: 'Task' },
@@ -14,11 +26,13 @@ const MODULES = [
 
 const EVENTS = [
   { value: 'record.created', label: 'Record Created / Assigned' },
-  { value: 'pre_due', label: 'Pre-Due Reminder (Before Due)' },
-  { value: 'overdue', label: 'On Due / Overdue' },
-  { value: 'repeat', label: 'Overdue Repeat Reminder' },
-  { value: 'completed', label: 'Task Completed' },
+  { value: 'record.updated', label: 'Record Updated' },
+  { value: 'record.deleted', label: 'Record Deleted' },
   { value: 'stage.changed', label: 'Stage Changed' },
+  { value: 'pre_due', label: 'Pre-Due Reminder (Before Due)', taskOnly: true },
+  { value: 'overdue', label: 'On Due / Overdue', taskOnly: true },
+  { value: 'repeat', label: 'Overdue Repeat Reminder', taskOnly: true },
+  { value: 'completed', label: 'Task Completed', taskOnly: true },
   { value: 'schedule.tick', label: 'Scheduled (Daily / Recurring)' }
 ];
 
@@ -35,21 +49,27 @@ export default function AlertsSettingsView({ getAuthToken }) {
   const [users, setUsers] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [customModules, setCustomModules] = useState([]);
+  const [blueprintFieldsMap, setBlueprintFieldsMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingRuleId, setEditingRuleId] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
     name: '',
     moduleType: 'Task',
     event: 'record.created',
-    conditionField: '',
-    conditionValue: '',
+    conditionMatch: 'AND',
+    conditionsList: [],
     preDueMins: 10,
     repeatMins: 30,
     maxRepeats: 3,
     scheduleInterval: 'daily',
-    scheduleTime: '09:00',
+    scheduleEveryMins: 30,
+    scheduleDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+    scheduleMonthDay: 1,
+    scheduleStartAt: '',
+    scheduleMaxRuns: 0,
     recipientRole: 'owner',
     specificUserIds: [],
     channels: ['in_app'],
@@ -63,11 +83,12 @@ export default function AlertsSettingsView({ getAuthToken }) {
     try {
       const token = await getAuthToken();
       const headers = { Authorization: `Bearer ${token}` };
-      const [rulesRes, usersRes, tplRes, cmRes] = await Promise.all([
+      const [rulesRes, usersRes, tplRes, cmRes, bpRes] = await Promise.all([
         fetch('/api/alert-rules', { headers }),
         fetch('/api/users', { headers }),
         fetch('/api/whatsapp/templates', { headers }).catch(() => null),
-        fetch('/api/custom-modules', { headers }).catch(() => null)
+        fetch('/api/custom-modules', { headers }).catch(() => null),
+        fetch('/api/blueprint?moduleType=ALL', { headers }).catch(() => null)
       ]);
       if (rulesRes.ok) setRules(await rulesRes.json());
       if (usersRes.ok) setUsers(await usersRes.json());
@@ -79,6 +100,23 @@ export default function AlertsSettingsView({ getAuthToken }) {
       if (cmRes && cmRes.ok) {
         const cmData = await cmRes.json();
         setCustomModules(Array.isArray(cmData) ? cmData : (cmData.modules || []));
+      }
+      if (bpRes && bpRes.ok) {
+        const bps = await bpRes.json();
+        const map = {};
+        (Array.isArray(bps) ? bps : []).forEach(bp => {
+          const mod = bp.moduleType;
+          if (!mod || !Array.isArray(bp.layoutConfig)) return;
+          if (!map[mod]) map[mod] = new Set();
+          bp.layoutConfig.forEach(sec => {
+            (sec.fields || []).forEach(f => {
+              if (f?.name) map[mod].add(f.name);
+            });
+          });
+        });
+        const finalMap = {};
+        Object.keys(map).forEach(k => { finalMap[k] = Array.from(map[k]); });
+        setBlueprintFieldsMap(finalMap);
       }
     } catch (err) {
       console.error('Failed to load alert settings:', err);
@@ -101,10 +139,43 @@ export default function AlertsSettingsView({ getAuthToken }) {
     });
   };
 
+  const handleEditRule = (rule) => {
+    setEditingRuleId(rule.id);
+    setForm({
+      name: rule.name || '',
+      moduleType: rule.moduleType || 'Task',
+      event: rule.event || 'record.created',
+      conditionMatch: rule.conditions?.matchType || 'AND',
+      conditionsList: Array.isArray(rule.conditions?.rules)
+        ? rule.conditions.rules
+        : (rule.conditions?.field ? [{ field: rule.conditions.field, value: rule.conditions.value || '' }] : []),
+      preDueMins: rule.frequency?.preDueMins ?? 10,
+      repeatMins: rule.frequency?.repeatMins ?? 30,
+      maxRepeats: rule.frequency?.maxRepeats ?? 3,
+      scheduleInterval: rule.frequency?.scheduleInterval || 'daily',
+      scheduleEveryMins: rule.frequency?.scheduleEveryMins ?? 30,
+      scheduleDays: rule.frequency?.scheduleDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      scheduleMonthDay: rule.frequency?.scheduleMonthDay ?? 1,
+      scheduleStartAt: rule.frequency?.scheduleStartAt || '',
+      scheduleMaxRuns: rule.frequency?.scheduleMaxRuns ?? 0,
+      recipientRole: rule.recipients?.role || 'owner',
+      specificUserIds: rule.recipients?.userIds || [],
+      channels: Array.isArray(rule.channels) ? rule.channels : ['in_app'],
+      templateName: rule.templateName || '',
+      variableMappings: rule.variableMappings || {},
+      webhookUrl: rule.webhookUrl || ''
+    });
+    setIsModalOpen(true);
+  };
+
   const handleSaveRule = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
       toast.error('Please enter a rule name');
+      return;
+    }
+    if (form.event === 'schedule.tick' && form.scheduleStartAt && new Date(form.scheduleStartAt) < new Date()) {
+      toast.error('Start Date & Time cannot be in the past');
       return;
     }
     setSaving(true);
@@ -114,13 +185,19 @@ export default function AlertsSettingsView({ getAuthToken }) {
         name: form.name.trim(),
         moduleType: form.moduleType,
         event: form.event,
-        conditions: form.conditionField ? { field: form.conditionField, value: form.conditionValue } : {},
+        conditions: (form.conditionsList || []).filter(c => c.field).length > 0
+          ? { matchType: form.conditionMatch || 'AND', rules: form.conditionsList.filter(c => c.field) }
+          : {},
         frequency: {
           preDueMins: Number(form.preDueMins) || 10,
           repeatMins: Number(form.repeatMins) || 30,
-          maxRepeats: Number(form.maxRepeats) || 3,
+          maxRepeats: Math.min(5, Math.max(1, Number(form.maxRepeats) || 3)),
           scheduleInterval: form.scheduleInterval || 'daily',
-          scheduleTime: form.scheduleTime || '09:00'
+          scheduleEveryMins: Number(form.scheduleEveryMins) || 30,
+          scheduleDays: form.scheduleDays || [],
+          scheduleMonthDay: Number(form.scheduleMonthDay) || 1,
+          scheduleStartAt: form.scheduleStartAt || '',
+          scheduleMaxRuns: Math.min(5, Math.max(0, Number(form.scheduleMaxRuns) || 0))
         },
         recipients: {
           role: form.recipientRole,
@@ -133,17 +210,18 @@ export default function AlertsSettingsView({ getAuthToken }) {
       };
 
       const res = await fetch('/api/alert-rules', {
-        method: 'POST',
+        method: editingRuleId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(editingRuleId ? { id: editingRuleId, ...payload } : payload)
       });
 
       if (res.ok) {
-        toast.success('Alert rule created!');
+        toast.success(editingRuleId ? 'Alert rule updated!' : 'Alert rule created!');
         setIsModalOpen(false);
+        setEditingRuleId(null);
         setForm({
           name: '', moduleType: 'Task', event: 'record.created',
-          conditionField: '', conditionValue: '', preDueMins: 10, repeatMins: 30, maxRepeats: 3,
+          conditionMatch: 'AND', conditionsList: [], preDueMins: 10, repeatMins: 30, maxRepeats: 3,
           recipientRole: 'owner', specificUserIds: [], channels: ['in_app'],
           templateName: '', variableMappings: {}, webhookUrl: ''
         });
@@ -191,6 +269,12 @@ export default function AlertsSettingsView({ getAuthToken }) {
     }
   };
 
+  const getModuleFields = (modType) => {
+    const base = MODULE_FIELDS[modType] || ['name', 'owner'];
+    const dynamic = blueprintFieldsMap[modType] || [];
+    return Array.from(new Set([...base, ...dynamic]));
+  };
+
   const selectedTemplate = templates.find(t => t.name === form.templateName);
 
   return (
@@ -206,7 +290,7 @@ export default function AlertsSettingsView({ getAuthToken }) {
           </p>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => { setEditingRuleId(null); setIsModalOpen(true); }}
           className="btn-primary"
           style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1rem', fontSize: '0.85rem', fontWeight: 600, borderRadius: '8px', cursor: 'pointer' }}
         >
@@ -248,6 +332,9 @@ export default function AlertsSettingsView({ getAuthToken }) {
                   <input type="checkbox" checked={rule.isActive} onChange={() => handleToggleActive(rule)} style={{ accentColor: '#2563eb' }} />
                   Active
                 </label>
+                <button onClick={() => handleEditRule(rule)} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', padding: '0.25rem' }} title="Edit Rule">
+                  <Pencil size={15} />
+                </button>
                 <button onClick={() => handleDeleteRule(rule.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.25rem' }} title="Delete Rule">
                   <Trash2 size={16} />
                 </button>
@@ -258,22 +345,22 @@ export default function AlertsSettingsView({ getAuthToken }) {
       )}
 
       {isModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 990, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(2px)' }}>
           <div style={{ background: '#ffffff', borderRadius: '12px', width: '100%', maxWidth: '580px', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Create Dynamic Alert Rule</h3>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>{editingRuleId ? 'Edit Alert Rule' : 'Create Dynamic Alert Rule'}</h3>
               <button onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={18} /></button>
             </div>
 
             <form onSubmit={handleSaveRule} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Rule Name *</label>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Rule Name <span style={{ color: '#ef4444' }}>*</span></label>
                 <input className="form-input" placeholder="e.g., High Priority Task Overdue Alert" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Module *</label>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Module <span style={{ color: '#ef4444' }}>*</span></label>
                   <select className="form-input bg-white" value={form.moduleType} onChange={e => setForm({ ...form, moduleType: e.target.value })}>
                     {MODULES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                     {customModules.map(cm => (
@@ -282,22 +369,106 @@ export default function AlertsSettingsView({ getAuthToken }) {
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Trigger Event *</label>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Trigger Event <span style={{ color: '#ef4444' }}>*</span></label>
                   <select className="form-input bg-white" value={form.event} onChange={e => setForm({ ...form, event: e.target.value })}>
-                    {EVENTS.map(ev => <option key={ev.value} value={ev.value}>{ev.label}</option>)}
+                    {EVENTS.filter(ev => !ev.taskOnly || form.moduleType === 'Task').map(ev => (
+                      <option key={ev.value} value={ev.value}>{ev.label}</option>
+                    ))}
                   </select>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Condition Field (Optional)</label>
-                  <input className="form-input" placeholder="e.g., priority" value={form.conditionField} onChange={e => setForm({ ...form, conditionField: e.target.value })} />
+              <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155' }}>Conditions (Optional)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    {(form.conditionsList || []).length > 1 && (
+                      <div style={{ display: 'inline-flex', borderRadius: '6px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+                        {['AND', 'OR'].map(m => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setForm({ ...form, conditionMatch: m })}
+                            style={{
+                              padding: '0.2rem 0.55rem', fontSize: '0.72rem', fontWeight: 700, border: 'none', cursor: 'pointer',
+                              background: form.conditionMatch === m ? '#2563eb' : '#ffffff',
+                              color: form.conditionMatch === m ? '#ffffff' : '#475569'
+                            }}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setForm(prev => ({ ...prev, conditionsList: [...(prev.conditionsList || []), { field: '', value: '' }] }))}
+                      style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', fontWeight: 600, borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#2563eb', cursor: 'pointer' }}
+                    >
+                      + Add Condition
+                    </button>
+                  </div>
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Condition Value</label>
-                  <input className="form-input" placeholder="e.g., High" value={form.conditionValue} onChange={e => setForm({ ...form, conditionValue: e.target.value })} />
-                </div>
+                {(form.conditionsList || []).length === 0 ? (
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748b' }}>No conditions — rule will run for all records.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    {form.conditionsList.map((cond, idx) => (
+                      <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.5rem', alignItems: 'center' }}>
+                        <select
+                          className="form-input bg-white"
+                          value={cond.field}
+                          onChange={e => {
+                            const next = [...form.conditionsList];
+                            next[idx] = { field: e.target.value, value: '' };
+                            setForm({ ...form, conditionsList: next });
+                          }}
+                        >
+                          <option value="">Select Field...</option>
+                          {getModuleFields(form.moduleType).map(f => (
+                            <option key={f} value={f}>{f}</option>
+                          ))}
+                        </select>
+                        {cond.field === 'priority' ? (
+                          <select
+                            className="form-input bg-white"
+                            value={cond.value}
+                            onChange={e => {
+                              const next = [...form.conditionsList];
+                              next[idx] = { ...next[idx], value: e.target.value };
+                              setForm({ ...form, conditionsList: next });
+                            }}
+                          >
+                            <option value="">Select Priority...</option>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                          </select>
+                        ) : (
+                          <input
+                            className="form-input"
+                            placeholder="Value..."
+                            disabled={!cond.field}
+                            value={cond.value}
+                            onChange={e => {
+                              const next = [...form.conditionsList];
+                              next[idx] = { ...next[idx], value: e.target.value };
+                              setForm({ ...form, conditionsList: next });
+                            }}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setForm(prev => ({ ...prev, conditionsList: prev.conditionsList.filter((_, i) => i !== idx) }))}
+                          style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.25rem' }}
+                          title="Remove Condition"
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {(form.event === 'pre_due' || form.event === 'repeat' || form.event === 'schedule.tick') && (
@@ -315,26 +486,91 @@ export default function AlertsSettingsView({ getAuthToken }) {
                         <input type="number" min="5" className="form-input" value={form.repeatMins} onChange={e => setForm({ ...form, repeatMins: e.target.value })} />
                       </div>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Max Repeats</label>
-                        <input type="number" min="1" className="form-input" value={form.maxRepeats} onChange={e => setForm({ ...form, maxRepeats: e.target.value })} />
+                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Max Repeats (1-5)</label>
+                        <input type="number" min="1" max="5" className="form-input" value={form.maxRepeats} onChange={e => setForm({ ...form, maxRepeats: Math.min(5, Number(e.target.value) || 1) })} />
                       </div>
                     </>
                   )}
                   {form.event === 'schedule.tick' && (
-                    <>
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Schedule Frequency</label>
-                        <select className="form-input bg-white" value={form.scheduleInterval} onChange={e => setForm({ ...form, scheduleInterval: e.target.value })}>
-                          <option value="hourly">Hourly</option>
-                          <option value="daily">Daily</option>
-                          <option value="weekly">Weekly</option>
-                        </select>
+                    <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Schedule Type</label>
+                          <select className="form-input bg-white" value={form.scheduleInterval} onChange={e => setForm({ ...form, scheduleInterval: e.target.value })}>
+                            <option value="minutes">Every X Minutes</option>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly (Select Days)</option>
+                            <option value="monthly">Monthly (Day of Month)</option>
+                          </select>
+                        </div>
+                        {form.scheduleInterval === 'minutes' && (
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Interval</label>
+                            <select className="form-input bg-white" value={form.scheduleEveryMins} onChange={e => setForm({ ...form, scheduleEveryMins: e.target.value })}>
+                              <option value={15}>Every 15 mins</option>
+                              <option value={30}>Every 30 mins</option>
+                              <option value={60}>Every 1 hour</option>
+                              <option value={120}>Every 2 hours</option>
+                            </select>
+                          </div>
+                        )}
+                        {form.scheduleInterval === 'monthly' && (
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Day of Month (1-31)</label>
+                            <input type="number" min="1" max="31" className="form-input" value={form.scheduleMonthDay} onChange={e => setForm({ ...form, scheduleMonthDay: e.target.value })} />
+                          </div>
+                        )}
                       </div>
+
+                      {form.scheduleInterval === 'weekly' && (
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Repeat On</label>
+                          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                            {WEEK_DAYS.map(day => {
+                              const active = (form.scheduleDays || []).includes(day);
+                              return (
+                                <button
+                                  type="button"
+                                  key={day}
+                                  onClick={() => setForm(prev => ({
+                                    ...prev,
+                                    scheduleDays: active ? prev.scheduleDays.filter(d => d !== day) : [...(prev.scheduleDays || []), day]
+                                  }))}
+                                  style={{
+                                    padding: '0.25rem 0.6rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
+                                    border: active ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                                    background: active ? '#eff6ff' : '#ffffff',
+                                    color: active ? '#2563eb' : '#475569'
+                                  }}
+                                >
+                                  {day}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Time (IST)</label>
-                        <input type="time" className="form-input" value={form.scheduleTime} onChange={e => setForm({ ...form, scheduleTime: e.target.value })} />
+                        <SmartDateTimePicker
+                          label="Start Date & Time"
+                          value={form.scheduleStartAt || ''}
+                          isDueDate={true}
+                          minDateTime={new Date().toISOString()}
+                          onChange={(val) => {
+                            if (val && new Date(val) < new Date()) {
+                              toast.error('Cannot select past date & time');
+                              return;
+                            }
+                            setForm({ ...form, scheduleStartAt: val });
+                          }}
+                        />
+                        <div style={{ marginTop: '0.5rem' }}>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>Max Runs (0 = Unlimited, Max 5)</label>
+                          <input type="number" min="0" max="5" className="form-input" value={form.scheduleMaxRuns} onChange={e => setForm({ ...form, scheduleMaxRuns: Math.min(5, Math.max(0, Number(e.target.value) || 0)) })} />
+                        </div>
                       </div>
-                    </>
+                    </div>
                   )}
                 </div>
               )}
@@ -427,12 +663,16 @@ export default function AlertsSettingsView({ getAuthToken }) {
                         return (
                           <div key={varKey} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <span style={{ fontSize: '0.78rem', fontWeight: 600, width: '42px' }}>{`{{${varKey}}}`}</span>
-                            <input
-                              className="form-input"
-                              placeholder="Field name (e.g., taskName, dueDateTime, priority)"
+                            <select
+                              className="form-input bg-white"
                               value={form.variableMappings[varKey] || ''}
                               onChange={e => setForm({ ...form, variableMappings: { ...form.variableMappings, [varKey]: e.target.value } })}
-                            />
+                            >
+                              <option value="">Select Field...</option>
+                              {getModuleFields(form.moduleType).map(f => (
+                                <option key={f} value={f}>{f}</option>
+                              ))}
+                            </select>
                           </div>
                         );
                       })}

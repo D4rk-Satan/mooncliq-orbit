@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '../../../../lib/prisma';
 import { runScriptInLambda } from '../../../../lib/lambdaExecutor';
 import { sendTaskWhatsAppAlert } from '@/lib/whatsappTaskAlert';
+import { dispatchAlert } from '@/lib/alertDispatcher';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,65 @@ export async function GET(request) {
 
         const expectedSecret = process.env.CRON_SECRET;
         if (!expectedSecret) {
-            return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET missing' }, { status: 500 });
+            // 4. Run Scheduled AlertRules (schedule.tick across all modules)
+        const scheduledAlertRules = await prisma.alertRule.findMany({
+            where: { isActive: true, event: 'schedule.tick' }
+        });
+
+        for (const rule of scheduledAlertRules) {
+            try {
+                const freq = rule.frequency || {};
+                const startAt = freq.scheduleStartAt ? new Date(freq.scheduleStartAt) : null;
+                if (startAt && now < startAt) continue;
+
+                const maxRuns = Number(freq.scheduleMaxRuns) || 0;
+                const runsCount = Number(freq.runsCount) || 0;
+                if (maxRuns > 0 && runsCount >= maxRuns) continue;
+
+                const lastRunAt = freq.lastRunAt ? new Date(freq.lastRunAt) : null;
+                const interval = freq.scheduleInterval || 'daily';
+                let dueToRun = false;
+
+                if (interval === 'minutes') {
+                    const mins = Number(freq.scheduleEveryMins) || 30;
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= mins * 60000;
+                } else if (interval === 'daily') {
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000;
+                } else if (interval === 'weekly') {
+                    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    const todayName = dayNames[now.getDay()];
+                    const allowedDays = Array.isArray(freq.scheduleDays) ? freq.scheduleDays : [];
+                    dueToRun = allowedDays.includes(todayName) && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 20 * 60 * 60000);
+                } else if (interval === 'monthly') {
+                    const targetDay = Number(freq.scheduleMonthDay) || 1;
+                    dueToRun = now.getDate() === targetDay && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000);
+                }
+
+                if (!dueToRun) continue;
+
+                await dispatchAlert({
+                    organizationId: rule.organizationId,
+                    moduleType: rule.moduleType,
+                    event: 'schedule.tick',
+                    record: { id: rule.id, name: rule.name }
+                });
+
+                await prisma.alertRule.update({
+                    where: { id: rule.id },
+                    data: {
+                        frequency: {
+                            ...freq,
+                            lastRunAt: now.toISOString(),
+                            runsCount: runsCount + 1
+                        }
+                    }
+                });
+            } catch (ruleErr) {
+                console.error(`Error running scheduled alert rule ${rule.id}:`, ruleErr);
+            }
+        }
+
+        return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET missing' }, { status: 500 });
         }
 
         const authHeader = request.headers.get('authorization') || '';
@@ -56,7 +115,65 @@ export async function GET(request) {
         const isAuthorized = safeCompare(cronSecretHeader, expectedSecret) || safeCompare(token, expectedSecret);
 
         if (!isAuthorized) {
-            return NextResponse.json({ error: 'Unauthorized: Invalid Cron Secret' }, { status: 401 });
+            // 4. Run Scheduled AlertRules (schedule.tick across all modules)
+        const scheduledAlertRules = await prisma.alertRule.findMany({
+            where: { isActive: true, event: 'schedule.tick' }
+        });
+
+        for (const rule of scheduledAlertRules) {
+            try {
+                const freq = rule.frequency || {};
+                const startAt = freq.scheduleStartAt ? new Date(freq.scheduleStartAt) : null;
+                if (startAt && now < startAt) continue;
+
+                const maxRuns = Number(freq.scheduleMaxRuns) || 0;
+                const runsCount = Number(freq.runsCount) || 0;
+                if (maxRuns > 0 && runsCount >= maxRuns) continue;
+
+                const lastRunAt = freq.lastRunAt ? new Date(freq.lastRunAt) : null;
+                const interval = freq.scheduleInterval || 'daily';
+                let dueToRun = false;
+
+                if (interval === 'minutes') {
+                    const mins = Number(freq.scheduleEveryMins) || 30;
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= mins * 60000;
+                } else if (interval === 'daily') {
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000;
+                } else if (interval === 'weekly') {
+                    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    const todayName = dayNames[now.getDay()];
+                    const allowedDays = Array.isArray(freq.scheduleDays) ? freq.scheduleDays : [];
+                    dueToRun = allowedDays.includes(todayName) && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 20 * 60 * 60000);
+                } else if (interval === 'monthly') {
+                    const targetDay = Number(freq.scheduleMonthDay) || 1;
+                    dueToRun = now.getDate() === targetDay && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000);
+                }
+
+                if (!dueToRun) continue;
+
+                await dispatchAlert({
+                    organizationId: rule.organizationId,
+                    moduleType: rule.moduleType,
+                    event: 'schedule.tick',
+                    record: { id: rule.id, name: rule.name }
+                });
+
+                await prisma.alertRule.update({
+                    where: { id: rule.id },
+                    data: {
+                        frequency: {
+                            ...freq,
+                            lastRunAt: now.toISOString(),
+                            runsCount: runsCount + 1
+                        }
+                    }
+                });
+            } catch (ruleErr) {
+                console.error(`Error running scheduled alert rule ${rule.id}:`, ruleErr);
+            }
+        }
+
+        return NextResponse.json({ error: 'Unauthorized: Invalid Cron Secret' }, { status: 401 });
         }
 
         const now = new Date();
@@ -375,12 +492,128 @@ export async function GET(request) {
             }
         }
 
+        // 4. Run Scheduled AlertRules (schedule.tick across all modules)
+        const scheduledAlertRules = await prisma.alertRule.findMany({
+            where: { isActive: true, event: 'schedule.tick' }
+        });
+
+        for (const rule of scheduledAlertRules) {
+            try {
+                const freq = rule.frequency || {};
+                const startAt = freq.scheduleStartAt ? new Date(freq.scheduleStartAt) : null;
+                if (startAt && now < startAt) continue;
+
+                const maxRuns = Number(freq.scheduleMaxRuns) || 0;
+                const runsCount = Number(freq.runsCount) || 0;
+                if (maxRuns > 0 && runsCount >= maxRuns) continue;
+
+                const lastRunAt = freq.lastRunAt ? new Date(freq.lastRunAt) : null;
+                const interval = freq.scheduleInterval || 'daily';
+                let dueToRun = false;
+
+                if (interval === 'minutes') {
+                    const mins = Number(freq.scheduleEveryMins) || 30;
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= mins * 60000;
+                } else if (interval === 'daily') {
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000;
+                } else if (interval === 'weekly') {
+                    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    const todayName = dayNames[now.getDay()];
+                    const allowedDays = Array.isArray(freq.scheduleDays) ? freq.scheduleDays : [];
+                    dueToRun = allowedDays.includes(todayName) && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 20 * 60 * 60000);
+                } else if (interval === 'monthly') {
+                    const targetDay = Number(freq.scheduleMonthDay) || 1;
+                    dueToRun = now.getDate() === targetDay && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000);
+                }
+
+                if (!dueToRun) continue;
+
+                await dispatchAlert({
+                    organizationId: rule.organizationId,
+                    moduleType: rule.moduleType,
+                    event: 'schedule.tick',
+                    record: { id: rule.id, name: rule.name }
+                });
+
+                await prisma.alertRule.update({
+                    where: { id: rule.id },
+                    data: {
+                        frequency: {
+                            ...freq,
+                            lastRunAt: now.toISOString(),
+                            runsCount: runsCount + 1
+                        }
+                    }
+                });
+            } catch (ruleErr) {
+                console.error(`Error running scheduled alert rule ${rule.id}:`, ruleErr);
+            }
+        }
+
         return NextResponse.json({
             success: true,
             ...results
         });
     } catch (error) {
         console.error('Fatal error in tasks-automation cron route:', error);
+        // 4. Run Scheduled AlertRules (schedule.tick across all modules)
+        const scheduledAlertRules = await prisma.alertRule.findMany({
+            where: { isActive: true, event: 'schedule.tick' }
+        });
+
+        for (const rule of scheduledAlertRules) {
+            try {
+                const freq = rule.frequency || {};
+                const startAt = freq.scheduleStartAt ? new Date(freq.scheduleStartAt) : null;
+                if (startAt && now < startAt) continue;
+
+                const maxRuns = Number(freq.scheduleMaxRuns) || 0;
+                const runsCount = Number(freq.runsCount) || 0;
+                if (maxRuns > 0 && runsCount >= maxRuns) continue;
+
+                const lastRunAt = freq.lastRunAt ? new Date(freq.lastRunAt) : null;
+                const interval = freq.scheduleInterval || 'daily';
+                let dueToRun = false;
+
+                if (interval === 'minutes') {
+                    const mins = Number(freq.scheduleEveryMins) || 30;
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= mins * 60000;
+                } else if (interval === 'daily') {
+                    dueToRun = !lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000;
+                } else if (interval === 'weekly') {
+                    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    const todayName = dayNames[now.getDay()];
+                    const allowedDays = Array.isArray(freq.scheduleDays) ? freq.scheduleDays : [];
+                    dueToRun = allowedDays.includes(todayName) && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 20 * 60 * 60000);
+                } else if (interval === 'monthly') {
+                    const targetDay = Number(freq.scheduleMonthDay) || 1;
+                    dueToRun = now.getDate() === targetDay && (!lastRunAt || (now.getTime() - lastRunAt.getTime()) >= 24 * 60 * 60000);
+                }
+
+                if (!dueToRun) continue;
+
+                await dispatchAlert({
+                    organizationId: rule.organizationId,
+                    moduleType: rule.moduleType,
+                    event: 'schedule.tick',
+                    record: { id: rule.id, name: rule.name }
+                });
+
+                await prisma.alertRule.update({
+                    where: { id: rule.id },
+                    data: {
+                        frequency: {
+                            ...freq,
+                            lastRunAt: now.toISOString(),
+                            runsCount: runsCount + 1
+                        }
+                    }
+                });
+            } catch (ruleErr) {
+                console.error(`Error running scheduled alert rule ${rule.id}:`, ruleErr);
+            }
+        }
+
         return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
     }
 }
