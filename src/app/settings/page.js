@@ -5903,7 +5903,10 @@ export default function SettingsPage() {
                             const res = await fetch('/api/whatsapp/test-alert', {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                              body: JSON.stringify({ whatsappNumber: editingMember.whatsappNumber })
+                              body: JSON.stringify({
+                                whatsappNumber: editingMember.whatsappNumber,
+                                targetName: editingMember.nickname || editingMember.name || 'Team Member'
+                              })
                             });
                             const data = await res.json();
                             if (res.ok) {

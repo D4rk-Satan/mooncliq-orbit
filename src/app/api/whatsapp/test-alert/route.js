@@ -12,7 +12,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { whatsappNumber } = await request.json();
+    const { whatsappNumber, targetName } = await request.json();
     const to = String(whatsappNumber || '').replace(/\D/g, '');
     if (!to || to.length < 10) {
       return NextResponse.json({ error: 'Please enter a valid WhatsApp number' }, { status: 400 });
@@ -44,7 +44,7 @@ export async function POST(request) {
             {
               type: 'body',
               parameters: [
-                { type: 'text', text: user.nickname || user.name || 'Team Member' }
+                { type: 'text', text: targetName || user.nickname || user.name || 'Team Member' }
               ]
             }
           ]
