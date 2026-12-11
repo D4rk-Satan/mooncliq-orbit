@@ -181,14 +181,17 @@ export default function DynamicIntakeForm({ moduleType, moduleName, isOpen, onCl
   const { control, handleSubmit, trigger, formState: { errors }, reset, watch, setValue } = useForm({
     mode: 'onTouched',
     reValidateMode: 'onChange',
+    shouldUnregister: false,
     resolver: zodResolver(dynamicSchema),
     defaultValues: { ...standardData, customData: customData }
   });
 
-  // Keep react-hook-form in sync when standardData or customData changes from API or Scripts
+  // Only reset form when modal opens (not mid-form on state changes)
   useEffect(() => {
-    reset({ ...standardData, customData: customData });
-  }, [standardData, customData, reset]);
+    if (isOpen) {
+      reset({ ...standardData, customData: customData });
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {

@@ -226,3 +226,69 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
+
+export async function DELETE(req) {
+  try {
+    const user = await getAuthUser(req);
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!user.profile?.canAccessSettings) {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+
+    const name = req.nextUrl.searchParams.get('name');
+    if (!name) return NextResponse.json({ error: 'Template name is required' }, { status: 400 });
+
+    const [activeAlertsCount, activeCampaignsCount] = await Promise.all([
+      prisma.alertRule.count({
+        where: { organizationId: user.organizationId, templateName: name, isActive: true }
+      }),
+      prisma.campaign.count({
+        where: {
+          organizationId: user.organizationId,
+          OR: [
+            { name: name },
+            { templateBody: { contains: name } }
+          ],
+          status: { in: ['RUNNING', 'SCHEDULED', 'ACTIVE', 'PENDING'] }
+        }
+      })
+    ]);
+
+    if (activeAlertsCount > 0 || activeCampaignsCount > 0) {
+      return NextResponse.json(
+        { error: 'Cannot delete template: currently in use by an active Campaign or Alert Rule.' },
+        { status: 400 }
+      );
+    }
+
+    const org = await prisma.organization.findUnique({
+      where: { id: user.organizationId },
+      select: { whatsappWabaId: true, whatsappAccessToken: true }
+    });
+
+    if (org?.whatsappWabaId && org?.whatsappAccessToken) {
+      const metaRes = await fetch(
+        `https://graph.facebook.com/v21.0/${org.whatsappWabaId}/message_templates?name=${encodeURIComponent(name)}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${org.whatsappAccessToken}` }
+        }
+      );
+      if (!metaRes.ok) {
+        const errData = await metaRes.json().catch(() => ({}));
+        console.warn('[Template Delete] Meta API warning:', errData?.error?.message || metaRes.status);
+      }
+    }
+
+    if (prisma.whatsAppTemplate) {
+      await prisma.whatsAppTemplate.deleteMany({
+        where: { organizationId: user.organizationId, name }
+      }).catch(() => {});
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting template:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}

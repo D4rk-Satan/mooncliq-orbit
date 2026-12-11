@@ -738,18 +738,39 @@ export default function CampaignsPage() {
                         )}
                       </div>
 
-                      {isApproved ? (
+                      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                        {isApproved && (
+                          <button
+                            onClick={() => openBroadcastWithTemplate(tpl)}
+                            style={{ flex: 1, padding: '0.55rem', borderRadius: '10px', border: 'none', backgroundColor: '#eef2ff', color: '#4338ca', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+                          >
+                            Use in Broadcast
+                          </button>
+                        )}
                         <button
-                          onClick={() => openBroadcastWithTemplate(tpl)}
-                          style={{ width: '100%', padding: '0.55rem', borderRadius: '10px', border: 'none', backgroundColor: '#eef2ff', color: '#4338ca', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+                          onClick={async () => {
+                            if (!confirm(`Delete template "${tpl.name}" from Meta & CRM?`)) return;
+                            try {
+                              const idToken = await getToken();
+                              const res = await fetch(`/api/whatsapp/templates?name=${encodeURIComponent(tpl.name)}`, {
+                                method: 'DELETE',
+                                headers: { Authorization: `Bearer ${idToken}` }
+                              });
+                              const data = await res.json();
+                              if (res.ok) {
+                                setTemplates(prev => prev.filter(t => t.name !== tpl.name));
+                              } else {
+                                alert(data.error || 'Failed to delete template');
+                              }
+                            } catch (err) {
+                              alert('Failed to delete template');
+                            }
+                          }}
+                          style={{ padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #fecaca', backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
                         >
-                          Use in Broadcast
+                          Delete
                         </button>
-                      ) : (
-                        <div style={{ textAlign: 'center', padding: '0.5rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.75rem', color: '#64748b' }}>
-                          {tpl.status === 'PENDING' ? 'Under Meta Review' : 'Not Available'}
-                        </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })}
