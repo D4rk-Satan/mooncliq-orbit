@@ -67,6 +67,18 @@ export default function LeadModule() {
   const { showConfirm } = useConfirm();
   const [viewMode, setViewMode] = useState("kanban"); // "kanban" or "list"
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [prefillPhone, setPrefillPhone] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const phoneParam = params.get("phone");
+    const actionParam = params.get("action");
+    if (actionParam === "new" || phoneParam) {
+      if (phoneParam) setPrefillPhone(phoneParam);
+      setIsFormOpen(true);
+    }
+  }, []);
   const [selectedLead, setSelectedLead] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [leadToEdit, setLeadToEdit] = useState(null);
@@ -1258,8 +1270,9 @@ export default function LeadModule() {
 
       <LeadIntakeForm
         isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
+        onClose={() => { setIsFormOpen(false); setPrefillPhone(""); }}
         onSave={handleAddLead}
+        initialPhone={prefillPhone}
       />
 
       <SlideOverPanel

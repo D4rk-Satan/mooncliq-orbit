@@ -190,7 +190,51 @@ export async function GET(req) {
       });
     }
 
-    const conversations = Array.from(conversationMap.values());
+    const rawConversations = Array.from(conversationMap.values());
+
+    // Enrich with Shared Inbox metadata (assignedTo, status, 24h window) safely
+    let chatConvMap = new Map();
+    let userMap = new Map();
+    try {
+      if (prisma.chatConversation) {
+        const [chatConvs, orgUsers] = await Promise.all([
+          prisma.chatConversation.findMany({ where: { organizationId: orgId } }),
+          prisma.user.findMany({
+            where: { organizationId: orgId },
+            select: { id: true, name: true, email: true },
+          }),
+        ]);
+        for (const u of orgUsers) userMap.set(u.id, u.name || u.email);
+        for (const c of chatConvs) chatConvMap.set(c.phone, c);
+      }
+    } catch {}
+
+    const conversations = rawConversations.map((conv) => {
+      const { key } = normalizePhone(conv.phone);
+      const cc = chatConvMap.get(key);
+      const latestInbound = messages.find(
+        (m) => m.direction === 'inbound' && normalizePhone(m.fromPhone).key === key
+      );
+      const lastOutTime = cc?.lastOutboundAt ? new Date(cc.lastOutboundAt).getTime() : 0;
+      const lastReadTime = cc?.lastReadAt ? new Date(cc.lastReadAt).getTime() : 0;
+      const readCutoff = Math.max(lastOutTime, lastReadTime);
+      const unreadCount = messages.filter(
+        (m) =>
+          m.direction === 'inbound' &&
+          normalizePhone(m.fromPhone).key === key &&
+          new Date(m.createdAt).getTime() > readCutoff
+      ).length;
+      return {
+        ...conv,
+        assignedToId: cc?.assignedToId || null,
+        assignedToName: cc?.assignedToId ? userMap.get(cc.assignedToId) || null : null,
+        chatStatus: cc?.status || 'OPEN',
+        lastInboundAt: cc?.lastInboundAt || latestInbound?.createdAt || null,
+        lastOutboundAt: cc?.lastOutboundAt || null,
+        escalationCount: cc?.escalationCount || 0,
+        unread: unreadCount,
+      };
+    });
 
     return NextResponse.json({ conversations });
   } catch (error) {

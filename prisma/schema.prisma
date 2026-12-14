@@ -21,6 +21,7 @@ model Organization {
   gstNumber             String?             @unique
   activeModules         String[]            @default(["Lead", "Deal", "Account", "Task", "Products"])
   designations          String[]            @default(["Junior Associate", "Senior Associate", "Manager", "Senior Manager", "CEO"])
+  disabledTemplates     String[]            @default([])
   accounts              Account[]
   auditLogs             AuditLog[]
   blueprints            Blueprint[]
@@ -37,6 +38,9 @@ model Organization {
   users                 User[]
   walletTransactions    WalletTransaction[]
   workflowRules         WorkflowRule[]
+  chatConversations     ChatConversation[]
+  chatNotes             ChatNote[]
+  chatSlaConfig         ChatSlaConfig?
   customModules         CustomModule[]
   customRecords         CustomRecord[]
   notification          Notification[]
@@ -463,6 +467,60 @@ model ChatMessage {
 
   @@index([organizationId, createdAt])
   @@index([campaignId])
+}
+
+model ChatConversation {
+  id              String       @id @default(uuid())
+  organizationId  String
+  phone           String
+  leadId          String?
+  assignedToId    String?
+  status          String       @default("OPEN")
+  lastInboundAt   DateTime?
+  lastOutboundAt  DateTime?
+  lastReadAt      DateTime?
+  escalatedAt     DateTime?
+  escalationCount Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  notes           ChatNote[]
+
+  @@unique([organizationId, phone])
+  @@index([organizationId, assignedToId, status])
+  @@index([organizationId, status, lastInboundAt])
+}
+
+model ChatNote {
+  id             String           @id @default(uuid())
+  organizationId String
+  conversationId String
+  authorId       String?
+  authorName     String?
+  type           String           @default("NOTE")
+  body           String
+  createdAt      DateTime         @default(now())
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model ChatSlaConfig {
+  id                     String       @id @default(uuid())
+  organizationId         String       @unique
+  slaEnabled             Boolean      @default(false)
+  responseTimeoutMinutes Int          @default(30)
+  escalationDirection    String       @default("UPWARD")
+  fallbackUserId         String?
+  maxEscalations         Int          @default(2)
+  businessHoursOnly      Boolean      @default(false)
+  notifyOnEscalation     Boolean      @default(true)
+  autoAssignMode         String       @default("NONE")
+  lastAssignedUserId     String?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
 enum TransactionType {

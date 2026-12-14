@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { trackInboundChat } from '@/lib/chatConversation';
 
 // Yeh token aap kuch bhi set kar sakte hain, bas Meta me setup karte waqt yahi token daalna hoga
 const VERIFY_TOKEN = 'mooncliq_whatsapp_secret_123';
@@ -59,6 +60,7 @@ export async function POST(req) {
                 }
               });
               console.log(`✅ Message saved in DB from: ${senderPhone}`);
+              await trackInboundChat({ organizationId: org.id, phone: senderPhone });
             } else {
               console.warn(`⚠️ [Webhook] No organization matched phoneNumberId: ${phoneNumberId}`);
             }

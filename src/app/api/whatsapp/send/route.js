@@ -3,6 +3,7 @@ import { getAuthUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { deductBalance } from '@/lib/billingUtils';
 import { getMessageCost } from '@/lib/pricingConfig';
+import { trackOutboundChat } from '@/lib/chatConversation';
 
 export async function POST(req) {
   try {
@@ -132,6 +133,12 @@ export async function POST(req) {
         status: 'sent',
         cost: costPerMessage
       }
+    });
+
+    await trackOutboundChat({
+      organizationId: org.id,
+      phone: formattedTo,
+      assignedToId: session.userId || session.id || null,
     });
 
     return NextResponse.json({

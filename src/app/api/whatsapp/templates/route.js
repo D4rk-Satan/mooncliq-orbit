@@ -13,13 +13,15 @@ async function getOrgWhatsAppCredentials(organizationId) {
     select: {
       whatsappWabaId: true,
       whatsappAccessToken: true,
+      disabledTemplates: true,
     },
   });
 
   const wabaId = org?.whatsappWabaId || process.env.WHATSAPP_WABA_ID;
   const accessToken = org?.whatsappAccessToken || process.env.WHATSAPP_TOKEN;
+  const disabledTemplates = Array.isArray(org?.disabledTemplates) ? org.disabledTemplates : [];
 
-  return { wabaId, accessToken };
+  return { wabaId, accessToken, disabledTemplates };
 }
 
 /**
@@ -44,7 +46,8 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { wabaId, accessToken } = await getOrgWhatsAppCredentials(session.organizationId);
+    const { wabaId, accessToken, disabledTemplates } = await getOrgWhatsAppCredentials(session.organizationId);
+    const disabledSet = new Set(disabledTemplates);
     if (!wabaId || !accessToken) {
       return NextResponse.json(
         { error: 'WhatsApp Business Account (WABA ID / Token) is not configured for this organization.' },
@@ -86,6 +89,7 @@ export async function GET(req) {
         buttons: buttonsComp?.buttons || [],
         variableCount: extractVariableCount(bodyText),
         rejectedReason: tpl.rejected_reason || null,
+        isActive: !disabledSet.has(tpl.name),
       };
     });
 
@@ -107,7 +111,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { wabaId, accessToken } = await getOrgWhatsAppCredentials(session.organizationId);
+    const { wabaId, accessToken, disabledTemplates } = await getOrgWhatsAppCredentials(session.organizationId);
+    const disabledSet = new Set(disabledTemplates);
     if (!wabaId || !accessToken) {
       return NextResponse.json(
         { error: 'WhatsApp Business Account (WABA ID / Token) is not configured.' },
@@ -289,6 +294,44 @@ export async function DELETE(req) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting template:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH /api/whatsapp/templates
+ * Toggles a template's active/inactive status for the organization.
+ */
+export async function PATCH(req) {
+  try {
+    const session = await getAuthUser(req);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { name, isActive } = await req.json();
+    if (!name || typeof isActive !== 'boolean') {
+      return NextResponse.json({ error: 'Template name and isActive boolean are required' }, { status: 400 });
+    }
+
+    const org = await prisma.organization.findUnique({
+      where: { id: session.organizationId },
+      select: { disabledTemplates: true },
+    });
+
+    const current = Array.isArray(org?.disabledTemplates) ? org.disabledTemplates : [];
+    const nextDisabled = isActive
+      ? current.filter((t) => t !== name)
+      : Array.from(new Set([...current, name]));
+
+    await prisma.organization.update({
+      where: { id: session.organizationId },
+      data: { disabledTemplates: nextDisabled },
+    });
+
+    return NextResponse.json({ success: true, name, isActive });
+  } catch (error) {
+    console.error('Error toggling template status:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

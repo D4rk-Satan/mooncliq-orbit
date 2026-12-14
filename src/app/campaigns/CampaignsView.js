@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
+import toast from 'react-hot-toast';
 
 
 
@@ -347,8 +348,14 @@ export default function CampaignsPage() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to submit template to Meta');
+      const text = await res.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        throw new Error(`Server returned non-JSON response (${res.status})`);
+      }
+      if (!res.ok) throw new Error(data.error || `Failed to submit template to Meta (${res.status})`);
 
       alert(`Template "${data.name}" submitted to Meta! Status: ${data.status}`);
       setShowTemplateModal(false);
@@ -738,8 +745,8 @@ export default function CampaignsPage() {
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                        {isApproved && (
+                      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', alignItems: 'center' }}>
+                        {isApproved && tpl.isActive !== false && (
                           <button
                             onClick={() => openBroadcastWithTemplate(tpl)}
                             style={{ flex: 1, padding: '0.55rem', borderRadius: '10px', border: 'none', backgroundColor: '#eef2ff', color: '#4338ca', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
@@ -747,6 +754,58 @@ export default function CampaignsPage() {
                             Use in Broadcast
                           </button>
                         )}
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={tpl.isActive !== false}
+                          title={tpl.isActive === false ? 'Mark Active' : 'Mark Inactive'}
+                          onClick={async () => {
+                            const nextActive = tpl.isActive === false;
+                            try {
+                              const idToken = await getToken();
+                              const res = await fetch('/api/whatsapp/templates', {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+                                body: JSON.stringify({ name: tpl.name, isActive: nextActive })
+                              });
+                              const data = await res.json();
+                              if (res.ok) {
+                                toast.success(`Template "${tpl.name}" marked ${nextActive ? 'Active' : 'Inactive'}`);
+                                setTemplates(prev => prev.map(t => t.name === tpl.name ? { ...t, isActive: nextActive } : t));
+                              } else {
+                                toast.error(data.error || 'Failed to update template status');
+                              }
+                            } catch (err) {
+                              toast.error('Failed to update template status');
+                            }
+                          }}
+                          style={{
+                            position: 'relative',
+                            width: '40px',
+                            height: '22px',
+                            borderRadius: '999px',
+                            border: 'none',
+                            backgroundColor: tpl.isActive === false ? '#cbd5e1' : '#10b981',
+                            cursor: 'pointer',
+                            transition: 'background-color 0.2s ease',
+                            padding: 0,
+                            flexShrink: 0
+                          }}
+                        >
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: '3px',
+                              left: tpl.isActive === false ? '3px' : '21px',
+                              width: '16px',
+                              height: '16px',
+                              borderRadius: '50%',
+                              backgroundColor: '#ffffff',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                              transition: 'left 0.2s ease'
+                            }}
+                          />
+                        </button>
                         <button
                           onClick={async () => {
                             if (!confirm(`Delete template "${tpl.name}" from Meta & CRM?`)) return;
@@ -758,12 +817,13 @@ export default function CampaignsPage() {
                               });
                               const data = await res.json();
                               if (res.ok) {
+                                toast.success(`Template "${tpl.name}" deleted`);
                                 setTemplates(prev => prev.filter(t => t.name !== tpl.name));
                               } else {
-                                alert(data.error || 'Failed to delete template');
+                                toast.error(data.error || 'Failed to delete template');
                               }
                             } catch (err) {
-                              alert('Failed to delete template');
+                              toast.error('Failed to delete template');
                             }
                           }}
                           style={{ padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #fecaca', backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
@@ -848,7 +908,7 @@ export default function CampaignsPage() {
                     style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontWeight: 500, outline: 'none' }}
                   >
                     {templates
-                      .filter((t) => String(t.status || '').toUpperCase() === 'APPROVED')
+                      .filter((t) => String(t.status || '').toUpperCase() === 'APPROVED' && t.isActive !== false)
                       .map((t) => (
                         <option key={t.id || t.name} value={t.name}>
                           {t.name} ({t.category})

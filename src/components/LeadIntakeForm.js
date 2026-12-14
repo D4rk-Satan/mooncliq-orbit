@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { isFieldFullWidth } from "@/utils/fieldRules";
 
 
-export default function LeadIntakeForm({ isOpen, onClose, onSave }) {
+export default function LeadIntakeForm({ isOpen, onClose, onSave, initialPhone = "" }) {
   const [blueprint, setBlueprint] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [currentStep, setCurrentStep] = useState(0);
@@ -28,7 +28,7 @@ export default function LeadIntakeForm({ isOpen, onClose, onSave }) {
     country: "",
     zipCode: "",
     email: "",
-    phone: "",
+    phone: initialPhone || "",
     alternatePhone: "",
     owner: "",
     leadSource: "",
@@ -144,6 +144,15 @@ export default function LeadIntakeForm({ isOpen, onClose, onSave }) {
     reValidateMode: 'onChange',
     defaultValues: { ...standardData, customData: customData }
   });
+
+  useEffect(() => {
+    if (isOpen && initialPhone) {
+      const digits = String(initialPhone).replace(/\D/g, '');
+      const local10 = digits.length > 10 ? digits.slice(-10) : digits;
+      setStandardData((prev) => ({ ...prev, phone: local10 }));
+      setValue('phone', local10);
+    }
+  }, [isOpen, initialPhone, setValue]);
 
 
   useEffect(() => {

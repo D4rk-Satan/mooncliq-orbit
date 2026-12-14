@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import imageCompression from 'browser-image-compression';
 import TaskRepeatDropdown from './TaskRepeatDropdown';
 import TaskAlertDropdown from './TaskAlertDropdown';
@@ -175,6 +175,16 @@ const PhoneInput = ({ field, value, onChange, onBlur }) => {
     const combined = phoneNumber ? `${newCode} ${phoneNumber}` : '';
     onChange(field.name, combined);
   };
+
+  useEffect(() => {
+    if (!value) {
+      setPhoneNumber('');
+      return;
+    }
+    const digits = String(value).replace(/\D/g, '');
+    const local10 = digits.length > 10 ? digits.slice(-10) : digits;
+    setPhoneNumber(local10);
+  }, [value]);
 
   const handleNumberChange = (e) => {
     const cleanNum = e.target.value.replace(/\D/g, '').slice(0, 10);

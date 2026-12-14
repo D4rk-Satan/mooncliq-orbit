@@ -95,7 +95,7 @@ export default function AlertsSettingsView({ getAuthToken }) {
       if (tplRes && tplRes.ok) {
         const tplData = await tplRes.json();
         const list = Array.isArray(tplData) ? tplData : (tplData.templates || []);
-        setTemplates(list.filter(t => String(t.status || '').toUpperCase() === 'APPROVED'));
+        setTemplates(list.filter(t => String(t.status || '').toUpperCase() === 'APPROVED' && t.isActive !== false));
       }
       if (cmRes && cmRes.ok) {
         const cmData = await cmRes.json();
