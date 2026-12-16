@@ -4,7 +4,7 @@ import prisma from '@/lib/prisma';
  * Send a WhatsApp task alert using the approved `crm_task_alert` Utility template.
  * Non-blocking: swallows errors so in-app notifications and task APIs never fail.
  */
-export async function sendTaskWhatsAppAlert({ organizationId, targetUser, statusLabel, task }) {
+export async function sendTaskWhatsAppAlert({ organizationId, targetUser, statusLabel, task, templateName }) {
   try {
     if (!targetUser?.whatsappAlertsEnabled || !targetUser?.whatsappNumber) return;
 
@@ -40,7 +40,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
         to,
         type: 'template',
         template: {
-          name: 'crm_task_alert',
+          name: templateName || 'crm_task_alert',
           language: { code: 'en_US' },
           components: [
             {

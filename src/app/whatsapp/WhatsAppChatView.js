@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 
+import LeadIntakeForm from '@/components/LeadIntakeForm';
+
 const QUICK_EMOJIS = [
   '😀', '😂', '😊', '🥰', '😍', '😎', '🤔', '😅', '😭', '😡',
   '👋', '👍', '👎', '👏', '🙌', '🙏', '🤝', '💪', '❤️', '🔥',
@@ -33,6 +35,17 @@ export default function WhatsAppWebClone({ currentUser }) {
   const [localNotes, setLocalNotes] = useState({});
   const [noteMode, setNoteMode] = useState(false);
   const [showTransferModal, setShowTransferModal] = useState(false);
+  const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
+
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+
   const [orgUsers, setOrgUsers] = useState([]);
   const [transferTargetId, setTransferTargetId] = useState('');
   const [transferHandoverNote, setTransferHandoverNote] = useState('');
@@ -47,6 +60,29 @@ export default function WhatsAppWebClone({ currentUser }) {
   const imageInputRef = useRef(null);
   const docInputRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const pendingReadIdsRef = useRef(new Set());
+
+  const markConversationAsRead = async (lead) => {
+    if (!lead?.id || !lead?.phone) return;
+    pendingReadIdsRef.current.add(lead.id);
+    setConversations(prev => prev.map(c => c.id === lead.id ? { ...c, unread: 0 } : c));
+    try {
+      const { fetchAuthSession } = await import('aws-amplify/auth');
+      const { tokens } = await fetchAuthSession();
+      await fetch('/api/whatsapp/read', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tokens ? { Authorization: `Bearer ${tokens.idToken.toString()}` } : {}),
+        },
+        body: JSON.stringify({ phone: lead.phone }),
+      });
+    } catch (err) {
+      console.error('Failed to mark conversation as read:', err);
+    } finally {
+      pendingReadIdsRef.current.delete(lead.id);
+    }
+  };
 
   useEffect(() => {
     const loadConversations = async () => {
@@ -60,7 +96,9 @@ export default function WhatsAppWebClone({ currentUser }) {
         });
         if (res.ok) {
           const data = await res.json();
-          const list = data.conversations || [];
+          const list = (data.conversations || []).map((c) =>
+            pendingReadIdsRef.current.has(c.id) ? { ...c, unread: 0 } : c
+          );
           setConversations(list);
           setActiveLeadId(prev => prev || (list[0]?.id ?? null));
         }
@@ -106,7 +144,7 @@ export default function WhatsAppWebClone({ currentUser }) {
     if (!isAdmin && !lead.isMyLead) return false;
     if (chatViewMode === 'unread') return (lead.unread || 0) > 0;
     if (chatViewMode === 'unassigned') return !lead.assignedToId;
-    if (chatViewMode === 'open') return lead.chatStatus !== 'CLOSED';
+    if (chatViewMode === 'my_chats') return Boolean(lead.isMyLead);
     return true;
   });
 
@@ -121,10 +159,10 @@ export default function WhatsAppWebClone({ currentUser }) {
   useEffect(() => {
     if (!activeLead?.id) return;
     const t = setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
-    }, 150);
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
     return () => clearTimeout(t);
-  }, [activeLead?.id]);
+  }, [activeLead?.id, activeChats.length]);
 
   // Fetch linked Account, Deals & Contacts for the active chat
   useEffect(() => {
@@ -238,11 +276,14 @@ export default function WhatsAppWebClone({ currentUser }) {
       return;
     }
 
+    const now = new Date();
     const newMsg = {
       id: Date.now().toString(),
       sender: 'us',
       text: messageInput,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      rawDate: now.toISOString(),
+      dateKey: now.toDateString(),
+      time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'sent'
     };
 
@@ -431,7 +472,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                 { key: 'all', label: 'All' },
                 { key: 'unread', label: 'Unread' },
                 { key: 'unassigned', label: 'Unassigned' },
-                { key: 'open', label: 'Open' },
+                { key: 'my_chats', label: 'My Chats' },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -483,7 +524,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                   onClick={() => {
                     setActiveLeadId(lead.id);
                     if (lead.unread > 0) {
-                      setConversations(prev => prev.map(c => c.id === lead.id ? { ...c, unread: 0 } : c));
+                      markConversationAsRead(lead);
                     }
                   }}
                   style={{
@@ -527,7 +568,7 @@ export default function WhatsAppWebClone({ currentUser }) {
 
         {/* RIGHT PANE (Chat Canvas) */}
         {activeLead ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#efeae2', backgroundImage: 'url("/wa-doodle-light.png")', backgroundSize: '400px auto', backgroundRepeat: 'repeat' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#efeae2', backgroundImage: 'linear-gradient(rgba(239, 234, 226, 0.55), rgba(239, 234, 226, 0.55)), url("/wa-doodle-light.png")', backgroundSize: '400px auto', backgroundRepeat: 'repeat' }}>
 
             {/* Chat Header */}
             <header style={{ minHeight: '59px', height: 'auto', backgroundColor: '#f0f2f5', padding: '8px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid #e9edef', zIndex: 10 }}>
@@ -547,10 +588,11 @@ export default function WhatsAppWebClone({ currentUser }) {
               <div style={{ display: 'flex', gap: '8px', color: '#54656f', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 {(() => {
                   const lastIn = activeLead.lastInboundAt ? new Date(activeLead.lastInboundAt).getTime() : 0;
-                  const diffMs = lastIn ? 24 * 60 * 60 * 1000 - (Date.now() - lastIn) : -1;
+                  const diffMs = lastIn ? 24 * 60 * 60 * 1000 - (nowMs - lastIn) : -1;
                   const isOpen24h = diffMs > 0;
                   const hrs = isOpen24h ? Math.floor(diffMs / 3600000) : 0;
                   const mins = isOpen24h ? Math.floor((diffMs % 3600000) / 60000) : 0;
+                  const secs = isOpen24h ? Math.floor((diffMs % 60000) / 1000) : 0;
                   return (
                     <span
                       title="Meta 24-hour customer service window"
@@ -565,7 +607,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                       }}
                     >
                       <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: isOpen24h ? '#10b981' : '#ef4444' }} />
-                      {isOpen24h ? `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:00` : '24h Expired'}
+                      {isOpen24h ? `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}` : '24h Expired'}
                     </span>
                   );
                 })()}
@@ -589,7 +631,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                           const uData = await res.json();
                           setOrgUsers(Array.isArray(uData) ? uData : uData.users || []);
                         }
-                      } catch {}
+                      } catch { }
                     }
                   }}
                   style={{
@@ -803,7 +845,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                 title="Emojis"
                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#54656f', padding: '8px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></svg>
               </button>
 
               <button
@@ -822,7 +864,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {noteMode ? '📝 Note ON' : '📝 Note'}
+                {noteMode ? 'Note ✕' : '📝 Note'}
               </button>
 
               {!isOpen24h && !noteMode ? (
@@ -967,7 +1009,7 @@ export default function WhatsAppWebClone({ currentUser }) {
                     {!activeLead.isInCrm && (
                       <button
                         type="button"
-                        onClick={() => window.open(`/lead?phone=${encodeURIComponent(activeLead.phone)}&action=new`, '_blank')}
+                        onClick={() => setIsAddLeadOpen(true)}
                         style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: 'none', backgroundColor: '#4f46e5', color: '#ffffff', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}
                       >
                         + Add as Lead
@@ -1272,6 +1314,29 @@ export default function WhatsAppWebClone({ currentUser }) {
           </div>
         </div>
       )}
+      <LeadIntakeForm
+        isOpen={isAddLeadOpen}
+        onClose={() => setIsAddLeadOpen(false)}
+        initialPhone={activeLead?.phone || ''}
+        onSave={async (leadPayload) => {
+          const { fetchAuthSession } = await import('aws-amplify/auth');
+          const { tokens } = await fetchAuthSession();
+          const res = await fetch('/api/leads', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(tokens ? { Authorization: `Bearer ${tokens.idToken.toString()}` } : {}),
+            },
+            body: JSON.stringify(leadPayload),
+          });
+          if (res.ok) {
+            setConversations((prev) =>
+              prev.map((c) => (c.id === activeLead?.id ? { ...c, isInCrm: true } : c))
+            );
+            setIsAddLeadOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }
