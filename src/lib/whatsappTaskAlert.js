@@ -39,10 +39,36 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
           templateName: { not: null },
         },
         orderBy: { updatedAt: 'desc' },
-        select: { templateName: true, channels: true },
+        select: { templateName: true, channels: true, variableMappings: true },
       });
       if (activeRule?.templateName && Array.isArray(activeRule.channels) && activeRule.channels.includes('whatsapp')) {
         resolvedTemplateName = activeRule.templateName;
+      }
+    }
+
+    let bodyParameters = [
+      { type: 'text', text: String(statusLabel || 'Task Update') },
+      { type: 'text', text: String(task?.taskName || 'Task') },
+      { type: 'text', text: String(task?.priority || 'Medium') },
+      { type: 'text', text: dueStr }
+    ];
+
+    if (resolvedTemplateName && !templateName) {
+      const activeRuleForMap = await prisma.alertRule?.findFirst({
+        where: { organizationId, moduleKey: 'task', isActive: true, templateName: resolvedTemplateName },
+        orderBy: { updatedAt: 'desc' },
+        select: { variableMappings: true },
+      });
+      const mappings = activeRuleForMap?.variableMappings || {};
+      const sortedKeys = Object.keys(mappings).sort((a, b) => Number(a) - Number(b));
+      if (sortedKeys.length > 0) {
+        bodyParameters = sortedKeys.map((k) => {
+          const key = mappings[k];
+          let val = task?.[key] ?? task?.customData?.[key];
+          if (key === 'statusLabel' || key === 'status') val = val || statusLabel;
+          if (key === 'dueDateTime') val = dueStr;
+          return { type: 'text', text: String(val || task?.taskName || '-') };
+        });
       }
     }
 
@@ -62,12 +88,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
           components: [
             {
               type: 'body',
-              parameters: [
-                { type: 'text', text: String(statusLabel || 'Task Update') },
-                { type: 'text', text: String(task?.taskName || 'Task') },
-                { type: 'text', text: String(task?.priority || 'Medium') },
-                { type: 'text', text: dueStr }
-              ]
+              parameters: bodyParameters
             }
           ]
         }
