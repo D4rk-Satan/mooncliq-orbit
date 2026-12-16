@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/auth';
+import { getSubordinateUserIds } from '@/lib/hierarchy';
 
 /**
  * Normalize phone number to digits only, and extract last 10 digits for fuzzy CRM matching.
@@ -53,6 +54,12 @@ export async function GET(req) {
       session.profile?.canAccessSettings ||
       session.isSuperAdmin
     );
+
+    let allowedUserIds = null;
+    if (!isAdmin) {
+      const subIds = await getSubordinateUserIds(session.id, orgId);
+      allowedUserIds = new Set([session.id, ...subIds]);
+    }
 
     // Fetch messages, leads, and accounts in parallel
     const [messages, leads, accounts] = await Promise.all([
@@ -236,7 +243,13 @@ export async function GET(req) {
       };
     });
 
-    return NextResponse.json({ conversations });
+    const visibleConversations = isAdmin
+      ? conversations
+      : conversations.filter(
+          (c) => !c.assignedToId || allowedUserIds.has(c.assignedToId) || c.isMyLead
+        );
+
+    return NextResponse.json({ conversations: visibleConversations });
   } catch (error) {
     console.error('Fetch WhatsApp Conversations Error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

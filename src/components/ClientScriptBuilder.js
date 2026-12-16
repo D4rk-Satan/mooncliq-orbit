@@ -549,7 +549,7 @@ if (event === 'Created') {
         <p style={{ color: '#64748b' }}>Loading scripts...</p>
       ) : scripts.length === 0 ? (
         <div style={{ padding: '3rem', textAlign: 'center', backgroundColor: 'white', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
-          <p style={{ color: '#64748b', marginBottom: '1rem' }}>No custom scripts found.</p>
+          <p style={{ color: '#64748b', marginBottom: '1rem' }}>No form rules yet. Example: Hide a field, make it required, or auto-fill values while filling a form.</p>
           <button
             className="btn-outline"
             onClick={() => setSelectedScript({

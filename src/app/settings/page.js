@@ -1183,7 +1183,7 @@ export default function SettingsPage() {
     setDeleteProfileModal({
       isOpen: true,
       profile: profileObj,
-      targetProfileId: eligibleTargets[0]?.id || '',
+      targetProfileId: '',
       isDeleting: false,
       error: ''
     });
@@ -1191,6 +1191,10 @@ export default function SettingsPage() {
 
   const confirmDeleteProfile = async () => {
     if (!deleteProfileModal.profile?.id) return;
+    if (!deleteProfileModal.targetProfileId) {
+      setDeleteProfileModal(prev => ({ ...prev, error: 'Please select a target access level first.' }));
+      return;
+    }
     setDeleteProfileModal(prev => ({ ...prev, isDeleting: true, error: '' }));
     try {
       const token = await getAuthToken();
@@ -1495,7 +1499,7 @@ export default function SettingsPage() {
               {/* Clean Enterprise Subheader & Search */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div>
-                  <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.35rem 0' }}>Settings Workspace</h2>
+                  <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.35rem 0' }}>Settings</h2>
                   <p style={{ margin: 0, fontSize: '0.9rem', color: '#64748b' }}>Configure customization, workflow automation, and organization access.</p>
                 </div>
                 <div style={{ position: 'relative', minWidth: '320px' }}>
@@ -1526,7 +1530,7 @@ export default function SettingsPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '1.5rem' }}>
 
                 {/* Section 1: Customization & UI */}
-                {(!hubSearchQuery || ['layout', 'form', 'custom', 'modules', 'tags', 'blueprint'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
+                {(!hubSearchQuery || ['layout', 'form', 'custom', 'modules', 'tags', 'blueprint', 'stages', 'process', 'flow'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
                   <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
                       <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1574,7 +1578,7 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#2563eb'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Blueprint Engine</span>
+                        <span>Stages &amp; Process Flow</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
                     </div>
@@ -1582,7 +1586,7 @@ export default function SettingsPage() {
                 )}
 
                 {/* Section 2: Automation & Logic */}
-                {(!hubSearchQuery || ['webhook', 'script', 'task', 'automation', 'cron'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
+                {(!hubSearchQuery || ['webhook', 'script', 'task', 'automation', 'automations', 'cron', 'rules', 'reminders'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
                   <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
                       <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#f5f3ff', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1590,7 +1594,7 @@ export default function SettingsPage() {
                       </div>
                       <div>
                         <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>Automation & Logic</h3>
-                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Triggers, webhooks & automated cron jobs</span>
+                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Auto actions &amp; scheduled reminders</span>
                       </div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
@@ -1600,7 +1604,7 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#7c3aed'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Webhook Engine</span>
+                        <span>Automations</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
 
@@ -1610,7 +1614,7 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#7c3aed'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Custom Scripts</span>
+                        <span>Form Rules</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
 
@@ -1620,7 +1624,7 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#7c3aed'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Task Automation</span>
+                        <span>Task Reminders &amp; Auto-Actions</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
                     </div>
@@ -1628,7 +1632,7 @@ export default function SettingsPage() {
                 )}
 
                 {/* Section 3: Users & Access Control */}
-                {(!hubSearchQuery || ['role', 'profile', 'user', 'invite', 'rbac', 'access', 'org'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
+                {(!hubSearchQuery || ['role', 'profile', 'user', 'team', 'invite', 'rbac', 'access', 'org', 'members'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
                   <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
                       <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1646,7 +1650,7 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#059669'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Roles & Profiles</span>
+                        <span>Access Levels &amp; Team Structure</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
 
@@ -1656,7 +1660,7 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#059669'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Users & Invites</span>
+                        <span>Team Members</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
 
@@ -1674,15 +1678,15 @@ export default function SettingsPage() {
                 )}
 
                 {/* Section 4: WhatsApp & Routing */}
-                {(!hubSearchQuery || ['billing', 'wallet', 'api', 'whatsapp', 'payment'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
+                {(!hubSearchQuery || ['billing', 'wallet', 'api', 'whatsapp', 'payment', 'chat', 'assignment', 'routing', 'sla', 'round robin'].some(k => k.includes(hubSearchQuery.toLowerCase()))) && (
                   <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
                       <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#fffbeb', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <CreditCard size={18} />
                       </div>
                       <div>
-                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>WhatsApp & Routing</h3>
-                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Wallet credits & third-party integrations</span>
+                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>WhatsApp &amp; Billing</h3>
+                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Balance, WhatsApp connection &amp; chat assignment</span>
                       </div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
@@ -1692,7 +1696,7 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#d97706'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Wallet & API Usage</span>
+                        <span>Wallet &amp; Message Credits</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
                       <button
@@ -1701,12 +1705,12 @@ export default function SettingsPage() {
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#d97706'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
                       >
-                        <span>Chat Routing</span>
+                        <span>Chat Assignment</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
 
                       <button
-                        onClick={() => window.location.href = '/settings/whatsapp'}
+                        onClick={() => router.push('/settings/whatsapp')}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', padding: '0.65rem 0.75rem', background: 'none', border: 'none', cursor: 'pointer', color: '#334155', fontSize: '0.9rem', borderRadius: '6px', fontWeight: 500, transition: 'all 0.15s' }}
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#d97706'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
@@ -1892,7 +1896,7 @@ export default function SettingsPage() {
                         }}
                       >
                         <Layers size={16} />
-                        <span>Blueprint Engine</span>
+                        <span>Stages &amp; Process Flow</span>
                       </button>
                     </div>
                   </div>
@@ -1922,7 +1926,7 @@ export default function SettingsPage() {
                         }}
                       >
                         <Zap size={16} />
-                        <span>Webhook Engine</span>
+                        <span>Automations</span>
                       </button>
 
                       <button
@@ -1944,7 +1948,7 @@ export default function SettingsPage() {
                         }}
                       >
                         <Code2 size={16} />
-                        <span>Custom Scripts</span>
+                        <span>Form Rules</span>
                       </button>
 
                       <button
@@ -1966,7 +1970,7 @@ export default function SettingsPage() {
                         }}
                       >
                         <ClipboardList size={16} />
-                        <span>Task Automation</span>
+                        <span>Task Reminders &amp; Auto-Actions</span>
                       </button>
                     </div>
                   </div>
@@ -1996,7 +2000,7 @@ export default function SettingsPage() {
                         }}
                       >
                         <ShieldCheck size={16} />
-                        <span>Roles & Profiles</span>
+                        <span>Access Levels &amp; Team Structure</span>
                       </button>
 
                       <button
@@ -2018,7 +2022,7 @@ export default function SettingsPage() {
                         }}
                       >
                         <Users size={16} />
-                        <span>Users & Invites</span>
+                        <span>Team Members</span>
                       </button>
 
                       <button
@@ -2067,7 +2071,7 @@ export default function SettingsPage() {
                             }}
                           >
                             <CreditCard size={16} />
-                            <span>Wallet & API Usage</span>
+                            <span>Wallet &amp; Message Credits</span>
                           </button>
                           <button
                             onClick={() => setCurrentView('chat-routing')}
@@ -2088,10 +2092,10 @@ export default function SettingsPage() {
                             }}
                           >
                             <GitBranch size={16} />
-                            <span>Chat Routing</span>
+                            <span>Chat Assignment</span>
                           </button>
                           <button
-                            onClick={() => window.location.href = '/settings/whatsapp'}
+                            onClick={() => router.push('/settings/whatsapp')}
                             style={{
                               display: 'flex',
                               alignItems: 'center',

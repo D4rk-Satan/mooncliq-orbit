@@ -140,8 +140,7 @@ export default function WhatsAppWebClone({ currentUser }) {
       if (!matches) return false;
     }
 
-    // Role-based visibility + 4 Shared Inbox filters
-    if (!isAdmin && !lead.isMyLead) return false;
+    // 4 Shared Inbox filters (backend enforces RBAC + hierarchy visibility)
     if (chatViewMode === 'unread') return (lead.unread || 0) > 0;
     if (chatViewMode === 'unassigned') return !lead.assignedToId;
     if (chatViewMode === 'my_chats') return Boolean(lead.isMyLead);

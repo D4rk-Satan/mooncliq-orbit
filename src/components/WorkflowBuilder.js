@@ -247,7 +247,7 @@ return { success: true };`;
         <p>Loading workflows...</p>
       ) : workflows.length === 0 ? (
         <div style={{ padding: '3rem', textAlign: 'center', backgroundColor: 'white', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
-          <p style={{ color: '#64748b', marginBottom: '1rem' }}>No custom workflows found.</p>
+          <p style={{ color: '#64748b', marginBottom: '1rem' }}>No automations yet. Example: Send a WhatsApp message or update a field automatically when a deal is won.</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

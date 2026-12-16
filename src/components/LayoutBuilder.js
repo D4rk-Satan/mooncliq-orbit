@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { fetchAuthSession } from 'aws-amplify/auth';
 import ConfirmModal from './ConfirmModal';
+import toast from 'react-hot-toast';
 
 export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrigger }) {
   const [fields, setFields] = useState([]);
@@ -11,6 +12,8 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
 
   // Shopify-style Unsaved Changes State
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [showAddSectionModal, setShowAddSectionModal] = useState(false);
+  const [newSectionName, setNewSectionName] = useState('');
   const [originalSections, setOriginalSections] = useState([]);
   const [originalFields, setOriginalFields] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -157,7 +160,7 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
         fields: newFields
       };
 
-      await fetch('/api/blueprint/layout', {
+      const res = await fetch('/api/blueprint/layout', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -165,18 +168,28 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
         },
         body: JSON.stringify(payload)
       });
+      if (!res.ok) {
+        console.error("Failed to save layout:", res.status);
+        return false;
+      }
+      return true;
     } catch (e) {
       console.error("Failed to save layout", e);
+      return false;
     }
   };
 
 
   const handleSave = async () => {
     setIsSaving(true);
-    await saveLayoutState(sections, fields); // We send all fields now to be safe
-    setOriginalSections(JSON.parse(JSON.stringify(sections)));
-    setOriginalFields(JSON.parse(JSON.stringify(fields)));
-    setHasUnsavedChanges(false);
+    const ok = await saveLayoutState(sections, fields); // We send all fields now to be safe
+    if (ok) {
+      setOriginalSections(JSON.parse(JSON.stringify(sections)));
+      setOriginalFields(JSON.parse(JSON.stringify(fields)));
+      setHasUnsavedChanges(false);
+    } else {
+      toast.error("Failed to save layout. Please try again.");
+    }
     setIsSaving(false);
   };
 
@@ -242,18 +255,24 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
   };
 
   const handleAddSection = () => {
-    const name = prompt("Enter section name:");
-    if (name) {
-      const newSec = {
-        id: name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now(),
-        name,
-        columns: 2,
-        order: sections.length
-      };
-      const newSections = [...sections, newSec];
-      setSections(newSections);
-      setHasUnsavedChanges(true);
-    }
+    setNewSectionName('');
+    setShowAddSectionModal(true);
+  };
+
+  const confirmAddSection = (e) => {
+    e?.preventDefault();
+    const name = newSectionName.trim();
+    if (!name) return;
+    const newSec = {
+      id: name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now(),
+      name,
+      columns: 2,
+      order: sections.length
+    };
+    setSections([...sections, newSec]);
+    setHasUnsavedChanges(true);
+    setShowAddSectionModal(false);
+    setNewSectionName('');
   };
 
   const handleUpdateSection = (sectionId, updates) => {
@@ -322,7 +341,11 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
         name,
         label: newField.label,
         type: newField.type,
-        options: newField.type === 'select' && newField.options ? newField.options.split(',').map(s => s.trim()).filter(Boolean) : [],
+        options: ['select', 'radio'].includes(newField.type) && newField.options ? newField.options.split(',').map(s => s.trim()).filter(Boolean) : [],
+        prefix: newField.type === 'autonumber' ? (newField.prefix || '') : undefined,
+        nextNumber: newField.type === 'autonumber' ? (Number(newField.nextNumber) || 1) : undefined,
+        suffix: newField.type === 'autonumber' ? (newField.suffix || '') : undefined,
+        formulaExpression: newField.type === 'formula' ? (newField.formulaExpression || '') : undefined,
         targetModule: newField.type === 'lookup' ? newField.targetModule : null,
         targetDisplayField: newField.type === 'lookup' ? newField.targetDisplayField : null,
         isMultiSelect: newField.type === 'lookup' ? newField.isMultiSelect : false,
@@ -386,20 +409,28 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
 
   const handleDeleteField = (fieldToDelete) => {
     if (fieldToDelete.isSystemField) {
-      alert("System fields (hardcoded fields) cannot be permanently deleted as they are required for the CRM to function properly.");
+      toast.error("System fields cannot be deleted as they are required for the CRM.");
       return;
     }
 
     showConfirm("Delete Field", "Are you sure you want to delete this field? It will be permanently removed.", async () => {
       try {
-        const res = await fetch(`/api/fields?id=${fieldToDelete.id}`, { method: 'DELETE' });
+        const session = await fetchAuthSession();
+        const token = session.tokens?.idToken?.toString();
+        const res = await fetch(`/api/fields?id=${fieldToDelete.id}`, {
+          method: 'DELETE',
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        });
         if (res.ok) {
           setFields(fields.filter(f => f.id !== fieldToDelete.id));
           setOriginalFields(originalFields.filter(f => f.id !== fieldToDelete.id));
           setHasUnsavedChanges(true);
+        } else {
+          toast.error("Failed to delete field. Please try again.");
         }
       } catch (err) {
         console.error(err);
+        alert("Failed to delete field. Please try again.");
       }
     });
   };
@@ -1016,6 +1047,26 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
             </div>
           )}
         </div>
+        {showAddSectionModal && (
+          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+            <form onSubmit={confirmAddSection} style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', width: '100%', maxWidth: '400px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+              <h3 style={{ margin: '0 0 0.75rem 0', fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>Add Section</h3>
+              <input
+                autoFocus
+                type="text"
+                className="form-input bg-white"
+                placeholder="Section name (e.g. Contact Details)"
+                value={newSectionName}
+                onChange={(e) => setNewSectionName(e.target.value)}
+                style={{ width: '100%', marginBottom: '1rem' }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                <button type="button" onClick={() => setShowAddSectionModal(false)} className="btn-secondary">Cancel</button>
+                <button type="submit" disabled={!newSectionName.trim()} className="btn-primary">Add</button>
+              </div>
+            </form>
+          </div>
+        )}
         <ConfirmModal {...confirmState} />
       </div >
     </>

@@ -28,7 +28,7 @@ export async function GET(req) {
       where: { organizationId: session.organizationId },
     });
 
-    return NextResponse.json(config || DEFAULT_CONFIG);
+    return NextResponse.json(config || {});
   } catch (error) {
     console.error('GET /api/settings/chat-sla error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

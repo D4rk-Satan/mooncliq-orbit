@@ -283,7 +283,7 @@ return { success: true };`;
         <p style={{ color: '#64748b' }}>Loading automations...</p>
       ) : workflows.length === 0 ? (
         <div style={{ padding: '3rem', textAlign: 'center', backgroundColor: 'white', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
-          <p style={{ color: '#64748b', marginBottom: '1rem' }}>No task automations found.</p>
+          <p style={{ color: '#64748b', marginBottom: '1rem' }}>No task reminders yet. Example: Notify the owner or add a note automatically when a task is 1 day overdue.</p>
         </div>
       ) : (
         <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'white' }}>

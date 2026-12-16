@@ -57,8 +57,8 @@ export default function AlertsSettingsView({ getAuthToken }) {
 
   const [form, setForm] = useState({
     name: '',
-    moduleType: 'Task',
-    event: 'record.created',
+    moduleType: '',
+    event: '',
     conditionMatch: 'AND',
     conditionsList: [],
     preDueMins: 10,
@@ -70,9 +70,9 @@ export default function AlertsSettingsView({ getAuthToken }) {
     scheduleMonthDay: 1,
     scheduleStartAt: '',
     scheduleMaxRuns: 0,
-    recipientRole: 'owner',
+    recipientRole: '',
     specificUserIds: [],
-    channels: ['in_app'],
+    channels: [],
     templateName: '',
     variableMappings: {},
     webhookUrl: ''
@@ -254,6 +254,7 @@ export default function AlertsSettingsView({ getAuthToken }) {
   };
 
   const handleDeleteRule = async (id) => {
+    if (!window.confirm('Delete this alert rule? This cannot be undone.')) return;
     try {
       const token = await getAuthToken();
       const res = await fetch(`/api/alert-rules?id=${id}`, {
@@ -304,7 +305,7 @@ export default function AlertsSettingsView({ getAuthToken }) {
       ) : rules.length === 0 ? (
         <div style={{ background: '#ffffff', border: '1px dashed #cbd5e1', borderRadius: '12px', padding: '3rem', textAlign: 'center' }}>
           <Bell size={32} color="#94a3b8" style={{ marginBottom: '0.75rem' }} />
-          <h4 style={{ margin: '0 0 0.35rem 0', color: '#0f172a' }}>No Alert Rules Configured</h4>
+          <h4 style={{ margin: '0 0 0.35rem 0', color: '#0f172a' }}>No Alerts Yet — Get notified on WhatsApp or In-App when tasks or leads need attention (e.g. overdue task reminder).</h4>
           <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: '#64748b' }}>
             Create your first dynamic rule to route In-App, WhatsApp, or Webhook alerts.
           </p>
@@ -362,6 +363,7 @@ export default function AlertsSettingsView({ getAuthToken }) {
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Module <span style={{ color: '#ef4444' }}>*</span></label>
                   <select className="form-input bg-white" value={form.moduleType} onChange={e => setForm({ ...form, moduleType: e.target.value })}>
+                    <option value="" disabled>Select module...</option>
                     {MODULES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                     {customModules.map(cm => (
                       <option key={cm.id} value={cm.name}>{cm.name} (Custom)</option>
@@ -369,8 +371,9 @@ export default function AlertsSettingsView({ getAuthToken }) {
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Trigger Event <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>When This Happens <span style={{ color: '#ef4444' }}>*</span></label>
                   <select className="form-input bg-white" value={form.event} onChange={e => setForm({ ...form, event: e.target.value })}>
+                    <option value="" disabled>Select event...</option>
                     {EVENTS.filter(ev => !ev.taskOnly || form.moduleType === 'Task').map(ev => (
                       <option key={ev.value} value={ev.value}>{ev.label}</option>
                     ))}
@@ -647,7 +650,7 @@ export default function AlertsSettingsView({ getAuthToken }) {
               {form.channels.includes('whatsapp') && (
                 <div style={{ padding: '0.85rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
-                    Approved Outreach WhatsApp Template
+                    Approved WhatsApp Template
                   </label>
                   <select className="form-input bg-white" value={form.templateName} onChange={e => setForm({ ...form, templateName: e.target.value })}>
                     <option value="">Select Approved Template...</option>
@@ -657,7 +660,7 @@ export default function AlertsSettingsView({ getAuthToken }) {
                   </select>
                   {selectedTemplate && selectedTemplate.variableCount > 0 && (
                     <div style={{ marginTop: '0.65rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b' }}>Variable Mappings</span>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b' }}>Fill Message Blanks</span>
                       {Array.from({ length: selectedTemplate.variableCount }).map((_, idx) => {
                         const varKey = String(idx + 1);
                         return (

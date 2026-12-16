@@ -34,7 +34,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
       const activeRule = await prisma.alertRule.findFirst({
         where: {
           organizationId,
-          moduleType: 'task',
+          moduleType: { in: ['Task', 'task'] },
           isActive: true,
           templateName: { not: null },
         },
@@ -55,7 +55,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
 
     if (resolvedTemplateName && !templateName) {
       const activeRuleForMap = await prisma.alertRule?.findFirst({
-        where: { organizationId, moduleType: 'task', isActive: true, templateName: resolvedTemplateName },
+        where: { organizationId, moduleType: { in: ['Task', 'task'] }, isActive: true, templateName: resolvedTemplateName },
         orderBy: { updatedAt: 'desc' },
         select: { variableMappings: true },
       });

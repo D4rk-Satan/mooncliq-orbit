@@ -9,45 +9,55 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
   const [users, setUsers] = useState([]);
   const [config, setConfig] = useState({
     slaEnabled: false,
-    responseTimeoutMinutes: 30,
-    escalationDirection: 'UPWARD',
+    responseTimeoutMinutes: '',
+    escalationDirection: '',
     fallbackUserId: '',
-    maxEscalations: 2,
+    maxEscalations: '',
     businessHoursOnly: false,
     notifyOnEscalation: true,
-    autoAssignMode: 'NONE',
+    autoAssignMode: '',
   });
+  const [loadError, setLoadError] = useState('');
+  const [originalConfig, setOriginalConfig] = useState(null);
+
+  const isDirty = originalConfig !== null && JSON.stringify(config) !== JSON.stringify(originalConfig);
+
+  const loadSettings = async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const token = await getAuthToken();
+      const headers = { Authorization: `Bearer ${token}` };
+      const [cfgRes, usersRes] = await Promise.all([
+        fetch('/api/settings/chat-sla', { headers }),
+        fetch('/api/users', { headers }),
+      ]);
+      if (cfgRes.ok) {
+        const data = await cfgRes.json();
+        const merged = { ...config, ...data, fallbackUserId: data.fallbackUserId || '' };
+        setConfig(merged);
+        setOriginalConfig(merged);
+      } else {
+        setLoadError('Failed to load settings. Please retry.');
+      }
+      if (usersRes.ok) {
+        const uData = await usersRes.json();
+        setUsers(Array.isArray(uData) ? uData : uData.users || []);
+      }
+    } catch (e) {
+      console.error('Failed to load Chat SLA config:', e);
+      setLoadError('Failed to load settings. Please retry.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const token = await getAuthToken();
-        const headers = { Authorization: `Bearer ${token}` };
-        const [cfgRes, usersRes] = await Promise.all([
-          fetch('/api/settings/chat-sla', { headers }),
-          fetch('/api/users', { headers }),
-        ]);
-        if (mounted && cfgRes.ok) {
-          const data = await cfgRes.json();
-          setConfig((prev) => ({ ...prev, ...data, fallbackUserId: data.fallbackUserId || '' }));
-        }
-        if (mounted && usersRes.ok) {
-          const uData = await usersRes.json();
-          setUsers(Array.isArray(uData) ? uData : uData.users || []);
-        }
-      } catch (e) {
-        console.error('Failed to load Chat SLA config:', e);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
+    loadSettings();
   }, [getAuthToken]);
 
   const handleSave = async () => {
+    if (loadError) return;
     setSaving(true);
     try {
       const token = await getAuthToken();
@@ -60,6 +70,7 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
         body: JSON.stringify(config),
       });
       if (res.ok) {
+        setOriginalConfig(config);
         toast.success('WhatsApp Chat SLA settings saved');
       } else {
         const err = await res.json().catch(() => ({}));
@@ -72,7 +83,30 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
     }
   };
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <div style={{ padding: '1.5rem 2rem', maxWidth: '1000px', margin: '0 auto', color: '#64748b', fontSize: '0.9rem' }}>
+        Loading chat assignment settings...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div style={{ padding: '0 2rem 2.5rem 2rem', maxWidth: '1000px', margin: '0 auto' }}>
+        <div style={{ padding: '1rem 1.25rem', borderRadius: '10px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+          <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{loadError}</span>
+          <button
+            type="button"
+            onClick={loadSettings}
+            style={{ padding: '0.45rem 0.9rem', borderRadius: '6px', border: 'none', background: '#dc2626', color: '#fff', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: '0 2rem 2.5rem 2rem', maxWidth: '1000px', margin: '0 auto' }}>
@@ -88,7 +122,7 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
-              WhatsApp Chat SLA & Auto-Escalation
+              WhatsApp Reply Time Limit & Auto-Forward
             </h3>
             <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
               Automatically escalate unanswered customer chats using your RBAC hierarchy with loop prevention.
@@ -123,7 +157,7 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
 
           <div>
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
-              Escalation Direction (RBAC)
+              Forward Chat To
             </label>
             <select
               value={config.escalationDirection}
@@ -131,6 +165,7 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
               className="form-input bg-white"
               style={{ width: '100%' }}
             >
+              <option value="" disabled>Select...</option>
               <option value="UPWARD">Upward (Agent → Manager)</option>
               <option value="DOWNWARD">Vice-Versa (Manager → Subordinate)</option>
               <option value="FALLBACK">Fallback User Only</option>
@@ -139,7 +174,7 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
 
           <div>
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
-              Max Escalations (Loop Guard)
+              Max Forwards Allowed
             </label>
             <input
               type="number"
@@ -218,6 +253,45 @@ export default function ChatSlaSettingsCard({ getAuthToken }) {
           </button>
         </div>
       </div>
+
+      {isDirty && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 999,
+            background: '#0f172a',
+            color: '#ffffff',
+            padding: '0.65rem 1rem',
+            borderRadius: '999px',
+            boxShadow: '0 10px 25px rgba(15, 23, 42, 0.25)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            fontSize: '0.85rem',
+            fontWeight: 500,
+          }}
+        >
+          <span>Unsaved changes</span>
+          <button
+            type="button"
+            onClick={() => originalConfig && setConfig(originalConfig)}
+            style={{ background: 'transparent', border: '1px solid #475569', color: '#e2e8f0', borderRadius: '999px', padding: '0.3rem 0.75rem', fontSize: '0.8rem', cursor: 'pointer' }}
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            style={{ background: '#10b981', border: 'none', color: '#ffffff', borderRadius: '999px', padding: '0.3rem 0.85rem', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+          >
+            {saving ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
