@@ -34,7 +34,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
       const activeRule = await prisma.alertRule.findFirst({
         where: {
           organizationId,
-          moduleKey: 'task',
+          moduleType: 'task',
           isActive: true,
           templateName: { not: null },
         },
@@ -55,7 +55,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
 
     if (resolvedTemplateName && !templateName) {
       const activeRuleForMap = await prisma.alertRule?.findFirst({
-        where: { organizationId, moduleKey: 'task', isActive: true, templateName: resolvedTemplateName },
+        where: { organizationId, moduleType: 'task', isActive: true, templateName: resolvedTemplateName },
         orderBy: { updatedAt: 'desc' },
         select: { variableMappings: true },
       });
@@ -72,7 +72,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
       }
     }
 
-    await fetch(`https://graph.facebook.com/v21.0/${org.whatsappPhoneNumberId}/messages`, {
+    const res = await fetch(`https://graph.facebook.com/v21.0/${org.whatsappPhoneNumberId}/messages`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${org.whatsappAccessToken}`,
@@ -94,6 +94,10 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
         }
       })
     });
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      console.error('[WhatsApp Task Alert] Meta API error:', res.status, resolvedTemplateName, errBody);
+    }
   } catch (err) {
     console.warn('[WhatsApp Task Alert] Failed to send:', err?.message || err);
   }
