@@ -29,6 +29,23 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
         })
       : 'No due date';
 
+    let resolvedTemplateName = templateName;
+    if (!resolvedTemplateName && prisma.alertRule) {
+      const activeRule = await prisma.alertRule.findFirst({
+        where: {
+          organizationId,
+          moduleKey: 'task',
+          isActive: true,
+          templateName: { not: null },
+        },
+        orderBy: { updatedAt: 'desc' },
+        select: { templateName: true, channels: true },
+      });
+      if (activeRule?.templateName && Array.isArray(activeRule.channels) && activeRule.channels.includes('whatsapp')) {
+        resolvedTemplateName = activeRule.templateName;
+      }
+    }
+
     await fetch(`https://graph.facebook.com/v21.0/${org.whatsappPhoneNumberId}/messages`, {
       method: 'POST',
       headers: {
@@ -40,7 +57,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
         to,
         type: 'template',
         template: {
-          name: templateName || 'crm_task_alert',
+          name: resolvedTemplateName || 'crm_task_alert',
           language: { code: 'en_US' },
           components: [
             {
