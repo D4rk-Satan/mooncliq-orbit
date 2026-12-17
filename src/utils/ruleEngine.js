@@ -17,7 +17,7 @@ export function evaluateExecutionCriteria(lead, executionCriteria) {
       case 'ends with': case 'ends_with': return leadValue.endsWith(condValue);
       case 'is empty': case 'is_empty': return leadValue === "";
       case 'is not empty': case 'is_not_empty': return leadValue !== "";
-      default: return true;
+      default: return false;
     }
   };
 

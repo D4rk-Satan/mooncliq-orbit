@@ -1,10 +1,23 @@
 import { NextResponse } from 'next/server';
 import prisma from '../../../lib/prisma';
+import { getAuthUser } from '../../../lib/auth';
 
 export async function POST(request) {
   try {
+    const session = await getAuthUser(request);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const data = await request.json();
     const { name, label, type, options, blueprintId, isRequired, targetModule, targetDisplayField, isMultiSelect, isBiDirectional, mappings, relatedListLabel, isPublic, filters, subformFields, sectionName, sectionOrder } = data;
+
+    const bp = await prisma.blueprint.findFirst({
+      where: { id: blueprintId, organizationId: session.organizationId },
+      select: { id: true }
+    });
+    if (!bp) {
+      return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
+    }
 
     // Get the highest orderIndex to append at the end
     const lastField = await prisma.field.findFirst({
@@ -88,6 +101,10 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
+    const session = await getAuthUser(request);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -95,8 +112,19 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "Field ID is required" }, { status: 400 });
     }
 
+    const existing = await prisma.field.findFirst({
+      where: { id, blueprint: { organizationId: session.organizationId } },
+      select: { id: true, isSystemField: true }
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Field not found" }, { status: 404 });
+    }
+    if (existing.isSystemField) {
+      return NextResponse.json({ error: "System fields cannot be deleted" }, { status: 403 });
+    }
+
     await prisma.field.delete({
-      where: { id }
+      where: { id: existing.id }
     });
 
     return NextResponse.json({ success: true });

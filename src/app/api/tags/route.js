@@ -87,6 +87,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const moduleType = searchParams.get("moduleType") || "Lead";
     const activeOnly = searchParams.get("activeOnly") === "true";
+    const withUsage = searchParams.get("withUsage") === "1" || searchParams.get("withUsage") === "true";
 
     const whereClause = {
       organizationId: user.organizationId,
@@ -101,7 +102,10 @@ export async function GET(request) {
       where: whereClause,
       orderBy: { createdAt: 'asc' }
     });
-    // Check usage across all modules in parallel
+    if (!withUsage) {
+      return NextResponse.json(tags);
+    }
+    // Check usage across all modules in parallel only when requested
     const tagsWithUsage = await Promise.all(
       tags.map(async (tag) => {
         const usage = await getTagUsage(tag.id, user.organizationId);

@@ -21,11 +21,11 @@ export async function PUT(request) {
       });
     }
 
-    // Update fields (if provided)
+    // Update fields (if provided) — scoped to this blueprintId
     if (fields && fields.length > 0) {
       await Promise.all(fields.map(f =>
-        prisma.field.update({
-          where: { id: f.id },
+        prisma.field.updateMany({
+          where: { id: f.id, blueprintId },
           data: { sectionName: f.sectionName, sectionOrder: f.sectionOrder, orderIndex: f.orderIndex, isRequired: f.isRequired, isHidden: f.isHidden }
         })
       ));

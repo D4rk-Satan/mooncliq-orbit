@@ -1,10 +1,23 @@
 import { NextResponse } from 'next/server';
 import prisma from '../../../lib/prisma';
+import { getAuthUser } from '../../../lib/auth';
 
 export async function POST(request) {
   try {
+    const session = await getAuthUser(request);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const data = await request.json();
     const { name, color, blueprintId } = data;
+
+    const bp = await prisma.blueprint.findFirst({
+      where: { id: blueprintId, organizationId: session.organizationId },
+      select: { id: true }
+    });
+    if (!bp) {
+      return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
+    }
 
     // Get the highest orderIndex to append at the end
     const lastStage = await prisma.stage.findFirst({
@@ -33,6 +46,10 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
+    const session = await getAuthUser(request);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -40,8 +57,10 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "Stage ID is required" }, { status: 400 });
     }
 
-    // Security Check: Prevent deleting system-locked stages
-    const stageToDelete = await prisma.stage.findUnique({ where: { id } });
+    // Security Check: Prevent deleting system-locked stages & enforce org ownership
+    const stageToDelete = await prisma.stage.findFirst({
+      where: { id, blueprint: { organizationId: session.organizationId } }
+    });
     if (!stageToDelete) {
       return NextResponse.json({ error: "Stage not found" }, { status: 404 });
     }

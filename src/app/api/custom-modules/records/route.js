@@ -43,6 +43,7 @@ export async function GET(request) {
             return NextResponse.json({ error: 'moduleId is required' }, { status: 400 });
         }
 
+        const limit = Math.min(Math.max(Number(searchParams.get('limit')) || 200, 1), 500);
         let records = await prisma.customRecord.findMany({
             where: {
                 organizationId: user.organizationId,
@@ -53,7 +54,8 @@ export async function GET(request) {
             },
             orderBy: {
                 createdAt: 'desc'
-            }
+            },
+            take: limit
         });
 
         // Determine custom module name from database or user permissions

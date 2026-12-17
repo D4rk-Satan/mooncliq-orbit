@@ -148,6 +148,8 @@ model Stage {
   incomingTransitions Transition[]   @relation("ToStage")
   outgoingTransitions Transition[]   @relation("FromStages")
   customRecords       CustomRecord[]
+
+  @@index([blueprintId, orderIndex])
 }
 
 model Field {
@@ -174,6 +176,8 @@ model Field {
   sectionOrder       Int       @default(0)
   defaultValue       String?
   blueprint          Blueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+
+  @@index([blueprintId, orderIndex])
 }
 
 model Transition {
@@ -255,6 +259,8 @@ model Tag {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   deals          Deal[]       @relation("DealToTag")
   leads          Lead[]       @relation("LeadToTag")
+
+  @@index([organizationId, moduleType])
 }
 
 model Account {
@@ -540,6 +546,8 @@ model CustomModule {
 
   organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   records      CustomRecord[]
+
+  @@index([organizationId, isActive])
 }
 
 model CustomRecord {
@@ -559,6 +567,11 @@ model CustomRecord {
   blueprint    Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
   stage        Stage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, customModuleId, createdAt(sort: Desc)])
+  @@index([organizationId, owner])
+  @@index([stageId])
+  @@index([blueprintId])
 }
 
 model AlertRule {

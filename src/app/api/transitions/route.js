@@ -1,13 +1,26 @@
 import { NextResponse } from 'next/server';
 import prisma from '../../../lib/prisma';
+import { getAuthUser } from '../../../lib/auth';
 
 export async function GET(request) {
   try {
+    const session = await getAuthUser(request);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const blueprintId = searchParams.get('blueprintId');
 
     if (!blueprintId) {
       return NextResponse.json({ error: "Missing blueprintId" }, { status: 400 });
+    }
+
+    const bp = await prisma.blueprint.findFirst({
+      where: { id: blueprintId, organizationId: session.organizationId },
+      select: { id: true }
+    });
+    if (!bp) {
+      return NextResponse.json({ error: "Blueprint not found" }, { status: 404 });
     }
 
     const transitions = await prisma.transition.findMany({
@@ -27,6 +40,10 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const session = await getAuthUser(request);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const data = await request.json();
     const {
       name, fromStageIds, isGlobal, toStageId, blueprintId, requiredFields, necessaryFields, visibleFields,
@@ -35,6 +52,14 @@ export async function POST(request) {
 
     if (!name || !toStageId || !blueprintId) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    const bp = await prisma.blueprint.findFirst({
+      where: { id: blueprintId, organizationId: session.organizationId },
+      select: { id: true }
+    });
+    if (!bp) {
+      return NextResponse.json({ error: "Blueprint not found" }, { status: 404 });
     }
 
     const newTransition = await prisma.transition.create({

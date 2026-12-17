@@ -1091,9 +1091,14 @@ export default function SettingsPage() {
         setNewTag({ name: "", color: "#ef4444", customColor: false });
         setIsAddingTag(false);
         fetchTags();
+        toast.success('Tag added');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to add tag');
       }
     } catch (err) {
       console.error(err);
+      toast.error('Failed to add tag');
     }
   };
 
@@ -1107,9 +1112,14 @@ export default function SettingsPage() {
         });
         if (res.ok) {
           fetchTags();
+          toast.success('Tag deleted');
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          toast.error(errData.error || 'Failed to delete tag');
         }
       } catch (err) {
         console.error(err);
+        toast.error('Failed to delete tag');
       }
     });
   };
@@ -2433,13 +2443,18 @@ export default function SettingsPage() {
                                           <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 400 }}>Singular: {mod.singularName}</span>
                                         </div>
                                       </td>
-                                      <td style={{ padding: '1rem', color: '#475569', fontSize: '0.9rem' }}>Just now</td>
+                                      <td style={{ padding: '1rem', color: '#475569', fontSize: '0.9rem' }}>
+                                        {mod.updatedAt ? new Date(mod.updatedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                                      </td>
                                       <td style={{ padding: '1rem' }}>
-                                        <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-                                          <div style={{ position: 'relative', width: '36px', height: '20px', backgroundColor: '#10b981', borderRadius: '10px' }}>
-                                            <div style={{ position: 'absolute', top: '2px', left: '18px', width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', transition: 'all 0.2s' }}></div>
+                                        <label
+                                          onClick={() => handleToggleCustomModule(mod.id, mod.isActive !== false)}
+                                          style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+                                        >
+                                          <div style={{ position: 'relative', width: '36px', height: '20px', backgroundColor: mod.isActive !== false ? '#10b981' : '#cbd5e1', borderRadius: '10px' }}>
+                                            <div style={{ position: 'absolute', top: '2px', left: mod.isActive !== false ? '18px' : '2px', width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', transition: 'all 0.2s' }}></div>
                                           </div>
-                                          <span style={{ marginLeft: '0.5rem', fontSize: '0.85rem', color: '#475569', fontWeight: 500 }}>Active</span>
+                                          <span style={{ marginLeft: '0.5rem', fontSize: '0.85rem', color: '#475569', fontWeight: 500 }}>{mod.isActive !== false ? 'Active' : 'Inactive'}</span>
                                         </label>
                                       </td>
                                       <td style={{ padding: '1rem', textAlign: 'right' }}>
