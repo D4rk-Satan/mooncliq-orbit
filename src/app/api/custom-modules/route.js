@@ -154,3 +154,78 @@ export async function PUT(request) {
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
+
+export async function DELETE(req) {
+    try {
+        const user = await getAuthUser(req);
+        if (!user?.organizationId) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+        if (!user.isSuperAdmin && !user.profile?.canAccessSettings && user.profile?.name !== 'Admin') {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
+
+        const { searchParams } = new URL(req.url);
+        const id = searchParams.get('id');
+        if (!id) {
+            return NextResponse.json({ error: 'Module ID is required' }, { status: 400 });
+        }
+
+        const mod = await prisma.customModule.findFirst({
+            where: { id, organizationId: user.organizationId },
+            select: { id: true, name: true }
+        });
+        if (!mod) {
+            return NextResponse.json({ error: 'Module not found' }, { status: 404 });
+        }
+
+        const moduleRefs = [mod.id, mod.name];
+        const modStages = await prisma.stage.findMany({
+            where: { blueprint: { organizationId: user.organizationId, moduleType: mod.id } },
+            select: { id: true }
+        });
+        const modStageIds = modStages.map(s => s.id);
+
+        const [lookupRef, alertRef, workflowRef, campaignRef] = await Promise.all([
+            prisma.field.findFirst({
+                where: {
+                    type: 'lookup',
+                    targetModule: { in: moduleRefs },
+                    blueprint: { organizationId: user.organizationId, moduleType: { not: mod.id } }
+                },
+                select: { id: true }
+            }),
+            prisma.alertRule?.findFirst({
+                where: { organizationId: user.organizationId, moduleType: { in: moduleRefs } },
+                select: { id: true }
+            }) ?? null,
+            prisma.workflow?.findFirst({
+                where: { organizationId: user.organizationId, moduleType: { in: moduleRefs } },
+                select: { id: true }
+            }) ?? null,
+            modStageIds.length > 0
+                ? (prisma.campaign?.findFirst({
+                    where: { organizationId: user.organizationId, targetStageId: { in: modStageIds } },
+                    select: { id: true }
+                }) ?? null)
+                : null
+        ]);
+
+        if (lookupRef || alertRef || workflowRef || campaignRef) {
+            return NextResponse.json({
+                error: 'Cannot delete this module because it is linked to Lookup fields, Alerts, Automations, or Campaigns. Remove those links first or mark it Inactive.'
+            }, { status: 400 });
+        }
+
+        await prisma.$transaction([
+            prisma.tag.deleteMany({ where: { organizationId: user.organizationId, moduleType: { in: moduleRefs } } }),
+            prisma.blueprint.deleteMany({ where: { organizationId: user.organizationId, moduleType: mod.id } }),
+            prisma.customModule.delete({ where: { id: mod.id } })
+        ]);
+
+        return NextResponse.json({ success: true });
+    } catch (error) {
+        console.error('Error deleting custom module:', error);
+        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    }
+}

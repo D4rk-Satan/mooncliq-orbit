@@ -1563,7 +1563,7 @@ export default function SettingsPage() {
                       </button>
 
                       <button
-                        onClick={() => setCurrentView('custom-modules')}
+                        onClick={() => { setActiveFeature(null); setCurrentView('custom-modules'); }}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', padding: '0.65rem 0.75rem', background: 'none', border: 'none', cursor: 'pointer', color: '#334155', fontSize: '0.9rem', borderRadius: '6px', fontWeight: 500, transition: 'all 0.15s' }}
                         onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#2563eb'; }}
                         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
@@ -1844,7 +1844,7 @@ export default function SettingsPage() {
                       </button>
 
                       <button
-                        onClick={() => setCurrentView('custom-modules')}
+                        onClick={() => { setActiveFeature(null); setCurrentView('custom-modules'); }}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -2469,9 +2469,39 @@ export default function SettingsPage() {
                                         </button>
                                         <button
                                           onClick={() => { setSelectedModule(mod.id); setCurrentView('blueprint'); }}
-                                          style={{ padding: '0.4rem 0.8rem', backgroundColor: '#0f172a', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem' }}
+                                          style={{ padding: '0.4rem 0.8rem', backgroundColor: '#0f172a', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem', marginRight: '0.5rem' }}
                                         >
                                           Edit Layout
+                                        </button>
+                                        <button
+                                          onClick={() => {
+                                            showConfirm(
+                                              `Delete "${mod.name}"`,
+                                              'All records in this module will be permanently deleted. Continue?',
+                                              async () => {
+                                                try {
+                                                  const token = await getAuthToken();
+                                                  const res = await fetch(`/api/custom-modules?id=${mod.id}`, {
+                                                    method: 'DELETE',
+                                                    headers: { Authorization: `Bearer ${token}` }
+                                                  });
+                                                  if (res.ok) {
+                                                    setCustomModules(prev => prev.filter(m => m.id !== mod.id));
+                                                    try { localStorage.removeItem('mooncliq_bootstrap_cache'); } catch {}
+                                                    toast.success(`"${mod.name}" deleted`);
+                                                  } else {
+                                                    const err = await res.json().catch(() => ({}));
+                                                    toast.error(err.error || 'Failed to delete module');
+                                                  }
+                                                } catch {
+                                                  toast.error('Failed to delete module');
+                                                }
+                                              }
+                                            );
+                                          }}
+                                          style={{ padding: '0.4rem 0.8rem', backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}
+                                        >
+                                          Delete
                                         </button>
                                       </td>
                                     </tr>

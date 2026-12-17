@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { fetchAuthSession } from 'aws-amplify/auth';
 import ConfirmModal from './ConfirmModal';
@@ -14,6 +15,49 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showAddSectionModal, setShowAddSectionModal] = useState(false);
   const [newSectionName, setNewSectionName] = useState('');
+  const [editingField, setEditingField] = useState(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
+
+  const handleSaveEditField = async (e) => {
+    e?.preventDefault();
+    if (!editingField?.id || !editingField.label.trim()) return;
+    setIsSavingEdit(true);
+    try {
+      const session = await fetchAuthSession();
+      const token = session.tokens?.idToken?.toString();
+      const isOptionType = ['select', 'radio', 'dropdown', 'picklist'].includes(String(editingField.type || '').toLowerCase()) || editingField.hasOptions;
+      const parsedOptions = isOptionType
+        ? editingField.optionsText.split(',').map(s => s.trim()).filter(Boolean)
+        : undefined;
+      const res = await fetch('/api/fields', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          id: editingField.id,
+          label: editingField.label.trim(),
+          ...(isOptionType ? { options: parsedOptions } : {}),
+        }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setFields(prev => prev.map(f => f.id === updated.id ? { ...f, label: updated.label, options: updated.options } : f));
+        setOriginalFields(prev => prev.map(f => f.id === updated.id ? { ...f, label: updated.label, options: updated.options } : f));
+        toast.success('Field updated');
+        setEditingField(null);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.error || 'Failed to update field');
+      }
+    } catch {
+      toast.error('Failed to update field');
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
   const [originalSections, setOriginalSections] = useState([]);
   const [originalFields, setOriginalFields] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -55,6 +99,22 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
   const [newField, setNewField] = useState({ name: "", label: "", type: "text", options: "", targetModule: "Account", isMultiSelect: false, isBiDirectional: false, targetDisplayField: "name", isPublic: true, relatedListLabel: "", filters: [], targetSection: "" });
   const [targetBlueprint, setTargetBlueprint] = useState(null);
   const [activeFieldMenu, setActiveFieldMenu] = useState(null);
+
+  useEffect(() => {
+    if (!activeFieldMenu) return;
+    const handleKey = (e) => { if (e.key === 'Escape') setActiveFieldMenu(null); };
+    const handleClick = (e) => {
+      if (!e.target.closest?.('[data-field-menu-portal]') && !e.target.closest?.('[data-field-menu-trigger]')) {
+        setActiveFieldMenu(null);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    document.addEventListener('mousedown', handleClick);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.removeEventListener('mousedown', handleClick);
+    };
+  }, [activeFieldMenu]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -600,12 +660,45 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
 
                                             {/* FIELD SETTINGS MENU */}
                                             <div className="field-settings-menu" style={{ position: 'relative' }}>
-                                              <button type="button" onClick={() => setActiveFieldMenu(activeFieldMenu === field.id ? null : field.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: '0.25rem' }}>
+                                              <button
+                                                type="button"
+                                                data-field-menu-trigger
+                                                onClick={(e) => {
+                                                  if (activeFieldMenu === field.id) {
+                                                    setActiveFieldMenu(null);
+                                                    return;
+                                                  }
+                                                  const rect = e.currentTarget.getBoundingClientRect();
+                                                  const menuHeight = 180;
+                                                  const openUp = window.innerHeight - rect.bottom < menuHeight;
+                                                  setMenuPos({
+                                                    top: openUp ? Math.max(8, rect.top - menuHeight) : rect.bottom + 4,
+                                                    left: Math.max(8, rect.right - 165),
+                                                  });
+                                                  setActiveFieldMenu(field.id);
+                                                }}
+                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: '0.25rem' }}
+                                              >
                                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
                                               </button>
 
-                                              {activeFieldMenu === field.id && (
-                                                <div style={{ position: 'absolute', right: 0, top: '100%', zIndex: 50, backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '6px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', width: '160px', overflow: 'hidden' }}>
+                                              {activeFieldMenu === field.id && typeof document !== 'undefined' && createPortal(
+                                                <div data-field-menu-portal style={{ position: 'fixed', top: menuPos.top, left: menuPos.left, zIndex: 9999, backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.15)', width: '165px', overflow: 'hidden' }}>
+                                                  <button
+                                                    onClick={() => {
+                                                      setEditingField({
+                                                        id: field.id,
+                                                        label: field.label || '',
+                                                        type: field.type,
+                                                        hasOptions: Array.isArray(field.options) && field.options.length > 0,
+                                                        optionsText: Array.isArray(field.options) ? field.options.join(', ') : '',
+                                                      });
+                                                      setActiveFieldMenu(null);
+                                                    }}
+                                                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.75rem 1rem', background: 'none', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '0.85rem', color: '#2563eb', fontWeight: 500 }}
+                                                  >
+                                                    Edit Field
+                                                  </button>
                                                   {!field.isHidden && (
                                                     <button onClick={() => handleToggleMandatory(field.id, field.isRequired)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.75rem 1rem', background: 'none', border: 'none', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '0.85rem', color: '#334155', fontWeight: 500 }}>
                                                       {field.isRequired ? 'Remove Mandatory' : 'Mark as Mandatory'}
@@ -621,7 +714,8 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
                                                       Delete Field
                                                     </button>
                                                   )}
-                                                </div>
+                                                </div>,
+                                                document.body
                                               )}
                                             </div>
                                           </div>
@@ -1063,6 +1157,52 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                 <button type="button" onClick={() => setShowAddSectionModal(false)} className="btn-secondary">Cancel</button>
                 <button type="submit" disabled={!newSectionName.trim()} className="btn-primary">Add</button>
+              </div>
+            </form>
+          </div>
+        )}
+        {editingField && (
+          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+            <form onSubmit={handleSaveEditField} style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', width: '100%', maxWidth: '440px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+              <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>Edit Field</h3>
+              <div style={{ marginBottom: '1rem' }}>
+                <label className="form-label">Field Label</label>
+                <input
+                  autoFocus
+                  type="text"
+                  className="form-input bg-white"
+                  value={editingField.label}
+                  onChange={(e) => setEditingField({ ...editingField, label: e.target.value })}
+                  style={{ width: '100%' }}
+                />
+              </div>
+              {(['select', 'radio', 'dropdown', 'picklist'].includes(String(editingField.type || '').toLowerCase()) || editingField.hasOptions) && (
+                <div style={{ marginBottom: '1rem' }}>
+                  <label className="form-label">Options (comma-separated)</label>
+                  <input
+                    type="text"
+                    className="form-input bg-white"
+                    placeholder="e.g. Cold, Warm, Hot"
+                    value={editingField.optionsText}
+                    onChange={(e) => setEditingField({ ...editingField, optionsText: e.target.value })}
+                    style={{ width: '100%' }}
+                  />
+                  <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+                    Note: Removing an option only hides it from new forms; existing records keep their saved value.
+                  </p>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingField(null)}
+                  style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={isSavingEdit || !editingField.label.trim()} className="btn-primary">
+                  {isSavingEdit ? 'Saving...' : 'Save Changes'}
+                </button>
               </div>
             </form>
           </div>

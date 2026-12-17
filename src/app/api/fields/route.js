@@ -134,18 +134,35 @@ export async function DELETE(request) {
   }
 }
 
-export async function PUT(request) {
+async function updateFieldHandler(request) {
   try {
+    const session = await getAuthUser(request);
+    if (!session?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const data = await request.json();
-    const { id, isRequired } = data;
+    const { id, isRequired, label, options } = data;
 
     if (!id) {
       return NextResponse.json({ error: "Field ID is required" }, { status: 400 });
     }
 
+    const existing = await prisma.field.findFirst({
+      where: { id, blueprint: { organizationId: session.organizationId } },
+      select: { id: true }
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Field not found" }, { status: 404 });
+    }
+
+    const updateData = {};
+    if (typeof isRequired === 'boolean') updateData.isRequired = isRequired;
+    if (typeof label === 'string' && label.trim()) updateData.label = label.trim();
+    if (Array.isArray(options)) updateData.options = options;
+
     const updatedField = await prisma.field.update({
-      where: { id },
-      data: { isRequired }
+      where: { id: existing.id },
+      data: updateData
     });
 
     return NextResponse.json(updatedField);
@@ -153,4 +170,8 @@ export async function PUT(request) {
     console.error("Error updating field:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+}
+
+export async function PATCH(request) {
+  return updateFieldHandler(request);
 }
