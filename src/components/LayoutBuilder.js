@@ -683,7 +683,7 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
                                               </button>
 
                                               {activeFieldMenu === field.id && typeof document !== 'undefined' && createPortal(
-                                                <div data-field-menu-portal style={{ position: 'fixed', top: menuPos.top, left: menuPos.left, zIndex: 9999, backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.15)', width: '165px', overflow: 'hidden' }}>
+                                                <div data-field-menu-portal onMouseDown={(e) => e.stopPropagation()} style={{ position: 'fixed', top: menuPos.top, left: menuPos.left, zIndex: 9999, backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.15)', width: '165px', overflow: 'hidden' }}>
                                                   <button
                                                     onClick={() => {
                                                       setEditingField({

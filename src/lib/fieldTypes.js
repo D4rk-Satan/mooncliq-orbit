@@ -1,0 +1,30 @@
+/**
+ * Single source of truth for all CRM field types across LayoutBuilder, Settings, and Validators.
+ */
+export const FIELD_TYPES = [
+  { value: 'text', label: 'Short Text' },
+  { value: 'textarea', label: 'Long Text (Text area)' },
+  { value: 'address', label: 'Address Block' },
+  { value: 'number', label: 'Number' },
+  { value: 'decimal', label: 'Decimal (Float)' },
+  { value: 'currency', label: 'Currency' },
+  { value: 'email', label: 'Email Address' },
+  { value: 'phone', label: 'Phone Number' },
+  { value: 'url', label: 'Website URL' },
+  { value: 'date', label: 'Date' },
+  { value: 'datetime', label: 'Date & Time' },
+  { value: 'image', label: 'Image Upload' },
+  { value: 'file', label: 'File Upload (PDF, Docs)' },
+  { value: 'user', label: 'User / Owner' },
+  { value: 'checkbox', label: 'Checkbox (True/False)' },
+  { value: 'toggle', label: 'Decision Box (Toggle)' },
+  { value: 'select', label: 'Dropdown (Select)' },
+  { value: 'radio', label: 'Radio Buttons' },
+  { value: 'formula', label: 'Formula (Calculation)' },
+  { value: 'autonumber', label: 'Auto-Number' },
+  { value: 'qr', label: 'QR / Barcode Scanner' },
+  { value: 'audio', label: 'Audio / Voice Note' },
+  { value: 'lookup', label: 'Lookup (Relationship)' },
+  { value: 'subform', label: 'Subform' },
+  { value: 'geolocation', label: 'Geolocation / GPS Check-in' },
+];

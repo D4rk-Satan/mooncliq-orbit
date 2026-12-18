@@ -8,6 +8,8 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useBootstrap } from "@/contexts/AppBootstrapContext";
+import toast from 'react-hot-toast';
+import { sanitizeRecordFields, validateRecordFields } from "@/lib/fieldValidator";
 import { isFieldVisible, getDynamicFieldOptions, isFieldFullWidth } from '../utils/fieldRules';
 import TaskPrioritySelector from "./TaskPrioritySelector";
 import SmartDateTimePicker from './SmartDateTimePicker';
@@ -324,7 +326,12 @@ export default function DynamicIntakeForm({ moduleType, moduleName, isOpen, onCl
           const canSave = await executeScript("onSave");
           if (!canSave) return;
 
-          let payloadData = { ...formData };
+          let payloadData = sanitizeRecordFields(fields, { ...formData });
+          const fieldValidation = validateRecordFields(fields, payloadData);
+          if (!fieldValidation.valid) {
+            toast.error(fieldValidation.firstError || 'Please fix form errors');
+            return;
+          }
           // AUTO-BUMP: Agar user form bharte-bharte late ho gaya aur start time past me chala gaya
           // SMART DURATION PRESERVATION ON SUBMIT:
           if (moduleType === 'Task' && payloadData.startDateTime) {

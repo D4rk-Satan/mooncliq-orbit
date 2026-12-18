@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { dispatchAlert } from '@/lib/alertDispatcher';
+import { sanitizeRecordFields, validateRecordFields } from '@/lib/fieldValidator';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/auth';
 import { getSubordinateUserIds, getUserIdentifiersList } from '@/lib/hierarchy';
@@ -126,10 +127,21 @@ export async function POST(request) {
         }
 
         // --- AUTO-NUMBER LOGIC START ---
-        // Fetch blueprint to check for autonumber fields and get their current sequence
-        const blueprint = await prisma.blueprint.findUnique({
-            where: { id: blueprintId }
+        // Fetch blueprint with fields for validation + autonumber
+        const blueprint = await prisma.blueprint.findFirst({
+            where: { id: blueprintId, organizationId: user.organizationId },
+            include: { fields: true }
         });
+        if (!blueprint) {
+            return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
+        }
+
+        const sanitizedData = sanitizeRecordFields(blueprint.fields, finalCustomData);
+        const validation = validateRecordFields(blueprint.fields, sanitizedData);
+        if (!validation.valid) {
+            return NextResponse.json({ error: validation.firstError, errors: validation.errors }, { status: 400 });
+        }
+        Object.assign(finalCustomData, sanitizedData);
 
         if (blueprint && blueprint.layoutConfig) {
             let layoutConfig = blueprint.layoutConfig;

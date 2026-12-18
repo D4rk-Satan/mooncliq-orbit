@@ -175,6 +175,9 @@ export async function DELETE(request) {
     if (!existing) {
       return NextResponse.json({ error: "Tag not found" }, { status: 404 });
     }
+    if (existing.isSystem || (existing.moduleType === 'Task' && existing.name === 'Recurring')) {
+      return NextResponse.json({ error: "System tags cannot be deleted or deactivated." }, { status: 403 });
+    }
     // 🔒 UNIVERSAL USAGE CHECK (Across Lead, Deal, Task, Account, Product, Custom Modules)
     const usage = await getTagUsage(id, user.organizationId);
     if (usage > 0) {

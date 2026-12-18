@@ -4006,6 +4006,7 @@ export default function SettingsPage() {
                                 .map((tag, idx, arr) => {
                                   const isTagActive = tag.isActive !== false;
                                   const isInUse = tag.isInUse === true || (tag.usageCount || 0) > 0;
+                                  const isSystemTag = Boolean(tag.isSystem || (tag.moduleType === 'Task' && tag.name === 'Recurring'));
 
                                   return (
                                     <tr key={tag.id} style={{ borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #f1f5f9', background: isTagActive ? 'transparent' : '#fafafa', transition: 'background-color 0.15s' }}>
@@ -4036,25 +4037,33 @@ export default function SettingsPage() {
 
                                       {/* 3. Active / Inactive Switch */}
                                       <td style={{ padding: '0.9rem 1.25rem' }}>
-                                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                                          <input
-                                            type="checkbox"
-                                            style={{ display: 'none' }}
-                                            checked={isTagActive}
-                                            onChange={() => handleToggleTagStatus(tag.id, isTagActive)}
-                                          />
-                                          <div style={{ position: 'relative', width: '36px', height: '20px', backgroundColor: isTagActive ? '#10b981' : '#cbd5e1', borderRadius: '10px', transition: 'background-color 0.2s' }}>
-                                            <div style={{ position: 'absolute', top: '2px', left: isTagActive ? '18px' : '2px', width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', transition: 'all 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.15)' }}></div>
-                                          </div>
-                                          <span style={{ fontSize: '0.85rem', color: isTagActive ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
-                                            {isTagActive ? 'Active' : 'Inactive'}
+                                        {isSystemTag ? (
+                                          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748b', background: '#f1f5f9', padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                                            Built-in
                                           </span>
-                                        </label>
+                                        ) : (
+                                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                            <input
+                                              type="checkbox"
+                                              style={{ display: 'none' }}
+                                              checked={isTagActive}
+                                              onChange={() => handleToggleTagStatus(tag.id, isTagActive)}
+                                            />
+                                            <div style={{ position: 'relative', width: '36px', height: '20px', backgroundColor: isTagActive ? '#10b981' : '#cbd5e1', borderRadius: '10px', transition: 'background-color 0.2s' }}>
+                                              <div style={{ position: 'absolute', top: '2px', left: isTagActive ? '18px' : '2px', width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', transition: 'all 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.15)' }}></div>
+                                            </div>
+                                            <span style={{ fontSize: '0.85rem', color: isTagActive ? '#10b981' : '#94a3b8', fontWeight: 600 }}>
+                                              {isTagActive ? 'Active' : 'Inactive'}
+                                            </span>
+                                          </label>
+                                        )}
                                       </td>
 
-                                      {/* 4. Delete Action (Protected if In-Use) */}
+                                      {/* 4. Delete Action (Protected if In-Use or System) */}
                                       <td style={{ padding: '0.9rem 1.25rem', textAlign: 'right' }}>
-                                        {isInUse ? (
+                                        {isSystemTag ? (
+                                          <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Locked</span>
+                                        ) : isInUse ? (
                                           <button
                                             disabled
                                             title="Tag is currently in use by records. Mark it Inactive instead."
