@@ -130,7 +130,8 @@ export const POST = withPermission('Task', 'create', async (request, user) => {
           organizationId: user.organizationId,
           targetUser: ownerUser,
           statusLabel: 'New Task Assigned',
-          task
+          task,
+          event: 'record.created'
         });
       }
     }
@@ -512,7 +513,8 @@ export const PATCH = withPermission('Task', 'edit', async (request, user) => {
           organizationId: user.organizationId,
           targetUser: matchedUser,
           statusLabel: 'Completed',
-          task: updatedTask
+          task: updatedTask,
+          event: 'task.completed'
         });
       }
     }

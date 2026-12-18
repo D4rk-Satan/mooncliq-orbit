@@ -6,6 +6,7 @@ import Sidebar from "../../components/Sidebar";
 import DynamicField from "../../components/FieldRegistry";
 import AlertsSettingsView from "../../components/AlertsSettingsView";
 import ChatSlaSettingsCard from "../../components/ChatSlaSettingsCard";
+import CampaignsView from "../campaigns/CampaignsView";
 import { ReactFlow, Controls, Background, applyNodeChanges, applyEdgeChanges, addEdge, Handle, Position } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import dagre from 'dagre';
@@ -23,7 +24,8 @@ import {
   Hammer, Settings, Ruler, Scale, ClipboardList, Tags, PenTool,
   HardHat, Droplet, Zap, Flame, Ship, Train, Sprout, Barcode,
   Receipt, ShieldCheck, Fan, Archive, Layers, Briefcase, Activity,
-  Search, Sliders, Code2, Users, CreditCard, MessageSquare, ChevronRight, ArrowLeft, Bell, GitBranch
+  Search, Sliders, Code2, Users, CreditCard, MessageSquare, ChevronRight, ArrowLeft, Bell, GitBranch,
+  FileText
 } from 'lucide-react';
 import GlobalLoader from "../../components/ui/GlobalLoader";
 import ComingSoonView from "../../components/ui/ComingSoonView";
@@ -1728,6 +1730,16 @@ export default function SettingsPage() {
                         <span>WhatsApp API Setup</span>
                         <ChevronRight size={15} color="#94a3b8" />
                       </button>
+
+                      <button
+                        onClick={() => { setActiveFeature(null); setCurrentView('whatsapp-templates'); }}
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', padding: '0.65rem 0.75rem', background: 'none', border: 'none', cursor: 'pointer', color: '#334155', fontSize: '0.9rem', borderRadius: '6px', fontWeight: 500, transition: 'all 0.15s' }}
+                        onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.color = '#d97706'; }}
+                        onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
+                      >
+                        <span>WhatsApp Templates</span>
+                        <ChevronRight size={15} color="#94a3b8" />
+                      </button>
                     </div>
                   </div>
                 )}
@@ -2103,6 +2115,27 @@ export default function SettingsPage() {
                           >
                             <GitBranch size={16} />
                             <span>Chat Assignment</span>
+                          </button>
+                          <button
+                            onClick={() => { setActiveFeature(null); setCurrentView('whatsapp-templates'); }}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px',
+                              padding: '0.55rem 0.75rem',
+                              borderRadius: '6px',
+                              border: 'none',
+                              fontSize: '0.875rem',
+                              fontWeight: currentView === 'whatsapp-templates' ? 600 : 500,
+                              color: currentView === 'whatsapp-templates' ? '#d97706' : '#475569',
+                              background: currentView === 'whatsapp-templates' ? '#fffbeb' : 'transparent',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              transition: 'all 0.15s'
+                            }}
+                          >
+                            <FileText size={16} />
+                            <span>WhatsApp Templates</span>
                           </button>
                           <button
                             onClick={() => router.push('/settings/whatsapp')}
@@ -2487,7 +2520,7 @@ export default function SettingsPage() {
                                                   });
                                                   if (res.ok) {
                                                     setCustomModules(prev => prev.filter(m => m.id !== mod.id));
-                                                    try { localStorage.removeItem('mooncliq_bootstrap_cache'); } catch {}
+                                                    try { localStorage.removeItem('mooncliq_bootstrap_cache'); } catch { }
                                                     toast.success(`"${mod.name}" deleted`);
                                                   } else {
                                                     const err = await res.json().catch(() => ({}));
@@ -4315,8 +4348,9 @@ export default function SettingsPage() {
                   {/* BILLING TAB (Plug & Play mode shows ComingSoonView; set NEXT_PUBLIC_WHATSAPP_BILLING_MODE=bsp_credit_line to revive WalletDashboard) */}
                   {currentView === 'alerts' && <AlertsSettingsView getAuthToken={getAuthToken} />}
                   {currentView === 'chat-routing' && <ChatSlaSettingsCard getAuthToken={getAuthToken} />}
+                  {currentView === 'whatsapp-templates' && <CampaignsView templatesOnly />}
 
-              {currentView === 'billing' && (
+                  {currentView === 'billing' && (
                     process.env.NEXT_PUBLIC_WHATSAPP_BILLING_MODE === 'bsp_credit_line' ? (
                       <WalletDashboard />
                     ) : (

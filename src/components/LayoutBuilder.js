@@ -27,9 +27,7 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
       const session = await fetchAuthSession();
       const token = session.tokens?.idToken?.toString();
       const isOptionType = ['select', 'radio', 'dropdown', 'picklist'].includes(String(editingField.type || '').toLowerCase()) || editingField.hasOptions;
-      const parsedOptions = isOptionType
-        ? editingField.optionsText.split(',').map(s => s.trim()).filter(Boolean)
-        : undefined;
+      const parsedOptions = isOptionType ? (editingField.options || []) : undefined;
       const res = await fetch('/api/fields', {
         method: 'PATCH',
         headers: {
@@ -691,7 +689,8 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
                                                         label: field.label || '',
                                                         type: field.type,
                                                         hasOptions: Array.isArray(field.options) && field.options.length > 0,
-                                                        optionsText: Array.isArray(field.options) ? field.options.join(', ') : '',
+                                                        options: Array.isArray(field.options) ? [...field.options] : [],
+                                                        newOptionText: '',
                                                       });
                                                       setActiveFieldMenu(null);
                                                     }}
@@ -1178,15 +1177,60 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
               </div>
               {(['select', 'radio', 'dropdown', 'picklist'].includes(String(editingField.type || '').toLowerCase()) || editingField.hasOptions) && (
                 <div style={{ marginBottom: '1rem' }}>
-                  <label className="form-label">Options (comma-separated)</label>
-                  <input
-                    type="text"
-                    className="form-input bg-white"
-                    placeholder="e.g. Cold, Warm, Hot"
-                    value={editingField.optionsText}
-                    onChange={(e) => setEditingField({ ...editingField, optionsText: e.target.value })}
-                    style={{ width: '100%' }}
-                  />
+                  <label className="form-label">Options</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '0.6rem', minHeight: '32px', padding: '0.5rem', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                    {(editingField.options || []).length === 0 ? (
+                      <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>No options yet</span>
+                    ) : (
+                      (editingField.options || []).map((opt, idx) => (
+                        <span
+                          key={idx}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#ffffff', border: '1px solid #cbd5e1', fontSize: '0.8rem', fontWeight: 500, color: '#0f172a' }}
+                        >
+                          {opt}
+                          <button
+                            type="button"
+                            onClick={() => setEditingField({ ...editingField, options: editingField.options.filter((_, i) => i !== idx) })}
+                            style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: 0, fontSize: '0.9rem', lineHeight: 1 }}
+                            title="Remove option"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <input
+                      type="text"
+                      className="form-input bg-white"
+                      placeholder="Add new option..."
+                      value={editingField.newOptionText || ''}
+                      onChange={(e) => setEditingField({ ...editingField, newOptionText: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const val = (editingField.newOptionText || '').trim();
+                          if (val && !(editingField.options || []).includes(val)) {
+                            setEditingField({ ...editingField, options: [...(editingField.options || []), val], newOptionText: '' });
+                          }
+                        }
+                      }}
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = (editingField.newOptionText || '').trim();
+                        if (val && !(editingField.options || []).includes(val)) {
+                          setEditingField({ ...editingField, options: [...(editingField.options || []), val], newOptionText: '' });
+                        }
+                      }}
+                      style={{ padding: '0.45rem 0.9rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      + Add
+                    </button>
+                  </div>
                   <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>
                     Note: Removing an option only hides it from new forms; existing records keep their saved value.
                   </p>

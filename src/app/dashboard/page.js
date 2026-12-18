@@ -6,7 +6,6 @@ import Sidebar from "../../components/Sidebar";
 import { fetchAuthSession } from 'aws-amplify/auth';
 import { useEffect } from 'react';
 import GlobalLoader from "../../components/ui/GlobalLoader";
-import SaalMubarakCelebration from "../../components/SaalMubarakCelebration";
 
 
 // ---- 1. Top KPI Cards ----
@@ -555,14 +554,14 @@ export default function Dashboard() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <a 
-                href="/settings/whatsapp" 
+              <a
+                href="/settings/whatsapp"
                 style={{ color: '#ffffff', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}
               >
                 View Settings →
               </a>
-              <button 
-                onClick={handleDismissAnnouncement} 
+              <button
+                onClick={handleDismissAnnouncement}
                 title="Dismiss announcement"
                 style={{
                   background: 'none',
@@ -638,8 +637,35 @@ export default function Dashboard() {
         blueprint={selectedRecordType === 'Lead' ? leadBlueprint : taskBlueprint}
       />
 
-      {/* Festive Saal Mubarak Fullscreen Celebration */}
-      <SaalMubarakCelebration />
+      {/* Subtle Winter Snowfall (Dashboard Only, pointer-events: none) */}
+      <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 40, overflow: 'hidden' }}>
+        <style>{`
+          @keyframes winterFall {
+            0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
+            15% { opacity: 0.45; }
+            85% { opacity: 0.45; }
+            100% { transform: translateY(105vh) translateX(20px); opacity: 0; }
+          }
+        `}</style>
+        {[5, 11, 18, 25, 33, 41, 49, 56, 63, 70, 77, 84, 91, 96].map((leftPct, i) => (
+          <span
+            key={leftPct}
+            style={{
+              position: 'absolute',
+              top: '-24px',
+              left: `${leftPct}%`,
+              fontSize: i % 3 === 0 ? '14px' : i % 2 === 0 ? '11px' : '9px',
+              color: '#2083f3ff',
+              opacity: 0,
+              animation: `winterFall ${9 + (i % 5) * 2}s linear ${(i % 6) * 1.4}s infinite`,
+              userSelect: 'none',
+            }}
+          >
+            ❄
+          </span>
+        ))}
+      </div>
+
     </>
   );
 }

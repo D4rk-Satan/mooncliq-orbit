@@ -4,7 +4,7 @@ import prisma from '@/lib/prisma';
  * Send a WhatsApp task alert using the approved `crm_task_alert` Utility template.
  * Non-blocking: swallows errors so in-app notifications and task APIs never fail.
  */
-export async function sendTaskWhatsAppAlert({ organizationId, targetUser, statusLabel, task, templateName }) {
+export async function sendTaskWhatsAppAlert({ organizationId, targetUser, statusLabel, task, templateName, event }) {
   try {
     if (!targetUser?.whatsappAlertsEnabled || !targetUser?.whatsappNumber) return;
 
@@ -29,6 +29,10 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
         })
       : 'No due date';
 
+    const eventFilter = event
+      ? (event === 'task.completed' ? { in: ['task.completed', 'record.updated'] } : event)
+      : undefined;
+
     let resolvedTemplateName = templateName;
     if (!resolvedTemplateName && prisma.alertRule) {
       const activeRule = await prisma.alertRule.findFirst({
@@ -37,6 +41,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
           moduleType: { in: ['Task', 'task'] },
           isActive: true,
           templateName: { not: null },
+          ...(eventFilter ? { event: eventFilter } : {}),
         },
         orderBy: { updatedAt: 'desc' },
         select: { templateName: true, channels: true, variableMappings: true },
@@ -55,7 +60,7 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
 
     if (resolvedTemplateName && !templateName) {
       const activeRuleForMap = await prisma.alertRule?.findFirst({
-        where: { organizationId, moduleType: { in: ['Task', 'task'] }, isActive: true, templateName: resolvedTemplateName },
+        where: { organizationId, moduleType: { in: ['Task', 'task'] }, isActive: true, templateName: resolvedTemplateName, ...(eventFilter ? { event: eventFilter } : {}) },
         orderBy: { updatedAt: 'desc' },
         select: { variableMappings: true },
       });

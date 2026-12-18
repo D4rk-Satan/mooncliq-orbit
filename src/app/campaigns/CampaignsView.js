@@ -13,8 +13,8 @@ function extractVarCount(text) {
   return nums.length > 0 ? Math.max(...nums) : 0;
 }
 
-export default function CampaignsPage() {
-  const [activeTab, setActiveTab] = useState('broadcasts'); // 'broadcasts' | 'automations' | 'templates'
+export default function CampaignsPage({ templatesOnly = false } = {}) {
+  const [activeTab, setActiveTab] = useState(templatesOnly ? 'templates' : 'broadcasts'); // 'broadcasts' | 'automations' | 'templates'
   const [hoveredCard, setHoveredCard] = useState(null);
   const [campaigns, setCampaigns] = useState([]);
   const [customModules, setCustomModules] = useState([]);
@@ -450,38 +450,39 @@ export default function CampaignsPage() {
         </div>
 
         {/* ================= 3-TAB NAVIGATION ================= */}
-        <div style={{ display: 'inline-flex', gap: '0.3rem', padding: '0.35rem', borderRadius: '14px', background: theme.glassBg, backdropFilter: 'blur(16px)', border: theme.glassBorder, boxShadow: theme.glassShadow, marginBottom: '2rem' }}>
-          {[
-            { id: 'broadcasts', label: 'Broadcasts', icon: <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg> },
-            { id: 'automations', label: 'Automations', badge: workflows.filter((w) => w.isActive).length, icon: <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg> },
-            { id: 'templates', label: 'Meta Templates', badge: templates.length > 0 ? templates.length : null, icon: <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg> },
-          ].map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '0.5rem',
-                  padding: '0.55rem 1rem', borderRadius: '10px', border: 'none', cursor: 'pointer',
-                  fontSize: '0.85rem', fontWeight: active ? 600 : 500,
-                  backgroundColor: active ? '#ffffff' : 'transparent',
-                  color: active ? '#4f46e5' : '#475569',
-                  boxShadow: active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-                {tab.badge !== null && tab.badge !== undefined && (
-                  <span style={{ padding: '0.1rem 0.45rem', borderRadius: '6px', fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {!templatesOnly && (
+          <div style={{ display: 'inline-flex', gap: '0.3rem', padding: '0.35rem', borderRadius: '14px', background: theme.glassBg, backdropFilter: 'blur(16px)', border: theme.glassBorder, boxShadow: theme.glassShadow, marginBottom: '2rem' }}>
+            {[
+              { id: 'broadcasts', label: 'Broadcasts', icon: <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg> },
+              { id: 'automations', label: 'Automations', badge: workflows.filter((w) => w.isActive).length, icon: <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg> },
+            ].map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: '0.5rem',
+                    padding: '0.55rem 1rem', borderRadius: '10px', border: 'none', cursor: 'pointer',
+                    fontSize: '0.85rem', fontWeight: active ? 600 : 500,
+                    backgroundColor: active ? '#ffffff' : 'transparent',
+                    color: active ? '#4f46e5' : '#475569',
+                    boxShadow: active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  {tab.badge !== null && tab.badge !== undefined && (
+                    <span style={{ padding: '0.1rem 0.45rem', borderRadius: '6px', fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* ================================================================= */}
         {/* TAB 1: BROADCASTS                                                 */}

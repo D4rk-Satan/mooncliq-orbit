@@ -45,6 +45,9 @@ export async function GET(req) {
     if (!session?.organizationId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    if (!session.isSuperAdmin && !session.profile?.canAccessSettings && session.profile?.name !== 'Admin') {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
 
     const { wabaId, accessToken, disabledTemplates } = await getOrgWhatsAppCredentials(session.organizationId);
     const disabledSet = new Set(disabledTemplates);
@@ -109,6 +112,9 @@ export async function POST(req) {
     const session = await getAuthUser(req);
     if (!session?.organizationId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!session.isSuperAdmin && !session.profile?.canAccessSettings && session.profile?.name !== 'Admin') {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 
     const { wabaId, accessToken, disabledTemplates } = await getOrgWhatsAppCredentials(session.organizationId);
@@ -307,6 +313,9 @@ export async function PATCH(req) {
     const session = await getAuthUser(req);
     if (!session?.organizationId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!session.isSuperAdmin && !session.profile?.canAccessSettings && session.profile?.name !== 'Admin') {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 
     const { name, isActive } = await req.json();
