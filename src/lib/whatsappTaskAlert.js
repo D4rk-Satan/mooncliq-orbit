@@ -62,13 +62,20 @@ export async function sendTaskWhatsAppAlert({ organizationId, targetUser, status
       const mappings = activeRuleForMap?.variableMappings || {};
       const sortedKeys = Object.keys(mappings).sort((a, b) => Number(a) - Number(b));
       if (sortedKeys.length > 0) {
-        bodyParameters = sortedKeys.map((k) => {
+        bodyParameters = await Promise.all(sortedKeys.map(async (k) => {
           const key = mappings[k];
           let val = task?.[key] ?? task?.customData?.[key];
+          if (key === 'assignedBy' && val && /^[0-9a-f-]{36}$/i.test(String(val))) {
+            const assigner = await prisma.user.findUnique({
+              where: { id: String(val) },
+              select: { nickname: true, name: true, email: true },
+            });
+            val = assigner?.nickname || assigner?.name || assigner?.email || val;
+          }
           if (key === 'statusLabel' || key === 'status') val = val || statusLabel;
           if (key === 'dueDateTime') val = dueStr;
           return { type: 'text', text: String(val || task?.taskName || '-') };
-        });
+        }));
       }
     }
 
