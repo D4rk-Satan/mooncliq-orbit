@@ -188,6 +188,22 @@ export default function DynamicIntakeForm({ moduleType, moduleName, isOpen, onCl
     defaultValues: { ...standardData, customData: customData }
   });
 
+  useEffect(() => {
+    if (!isOpen) {
+      const emptyStandard = {};
+      const emptyCustom = {};
+      (blueprint?.fields || []).forEach(f => {
+        if (!f?.name) return;
+        if (f.isSystemField) emptyStandard[f.name] = '';
+        else emptyCustom[f.name] = '';
+      });
+      reset({ ...emptyStandard, customData: emptyCustom });
+      if (typeof setStandardData === 'function') setStandardData({});
+      if (typeof setCustomData === 'function') setCustomData({});
+      setCurrentStep(0);
+    }
+  }, [isOpen]);
+
   // Only reset form when modal opens (not mid-form on state changes)
   useEffect(() => {
     if (isOpen) {
@@ -326,8 +342,10 @@ export default function DynamicIntakeForm({ moduleType, moduleName, isOpen, onCl
           const canSave = await executeScript("onSave");
           if (!canSave) return;
 
-          let payloadData = sanitizeRecordFields(fields, { ...formData });
-          const fieldValidation = validateRecordFields(fields, payloadData);
+          const bpFields = visibleFields || [];
+          let payloadData = sanitizeRecordFields(bpFields, { ...formData });
+          const flatForValidation = { ...payloadData, ...(payloadData.customData || {}) };
+          const fieldValidation = validateRecordFields(bpFields, flatForValidation);
           if (!fieldValidation.valid) {
             toast.error(fieldValidation.firstError || 'Please fix form errors');
             return;
