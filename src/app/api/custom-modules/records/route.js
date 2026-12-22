@@ -253,7 +253,14 @@ export async function PUT(request) {
             lastModifiedById: user.id
         };
 
-        if (stageId) updateData.stageId = stageId;
+        if (stageId) {
+            const targetStage = await prisma.stage.findUnique({ where: { id: stageId }, select: { id: true } });
+            if (!targetStage) {
+                console.error('[PUT custom-record] Invalid stageId:', stageId);
+                return NextResponse.json({ error: `Invalid target stage: ${stageId}` }, { status: 400 });
+            }
+            updateData.stageId = stageId;
+        }
         if (owner) updateData.owner = owner;
 
         const updatedRecord = await prisma.customRecord.update({

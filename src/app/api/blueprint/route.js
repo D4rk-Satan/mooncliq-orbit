@@ -47,6 +47,7 @@ export async function GET(request) {
         moduleType,
         organizationId: user.organizationId
       },
+
       include: {
         fields: {
           orderBy: { orderIndex: 'asc' }
@@ -80,6 +81,10 @@ export async function GET(request) {
       });
     }
 
+    const includeInactive = searchParams.get('includeInactive') === '1';
+    if (blueprint && blueprint.isActive === false && !includeInactive) {
+      return NextResponse.json({ ...blueprint, transitions: [] });
+    }
     return NextResponse.json(blueprint);
   } catch (error) {
     console.error("Failed to fetch blueprint:", error);
@@ -142,6 +147,56 @@ export async function POST(request) {
     return NextResponse.json(newBlueprint);
   } catch (error) {
     console.error("Failed to create blueprint:", error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const user = await getAuthUser(request);
+    if (!user?.organizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+    if (!id) {
+      return NextResponse.json({ error: 'Blueprint ID is required' }, { status: 400 });
+    }
+
+    const bp = await prisma.blueprint.findFirst({
+      where: { id, organizationId: user.organizationId },
+      include: {
+        stages: { select: { id: true } },
+        _count: { select: { fields: true } }
+      }
+    });
+    if (!bp) {
+      return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
+    }
+    if (bp.isActive) {
+      return NextResponse.json({ error: 'Deactivate this blueprint before deleting it.' }, { status: 400 });
+    }
+    if (bp._count.fields > 0) {
+      return NextResponse.json({ error: 'Cannot delete primary blueprint with form fields.' }, { status: 400 });
+    }
+
+    const stageIds = bp.stages.map(s => s.id);
+    if (stageIds.length > 0) {
+      const [leadsCnt, dealsCnt, tasksCnt, customCnt] = await Promise.all([
+        prisma.lead.count({ where: { organizationId: user.organizationId, stageId: { in: stageIds } } }),
+        prisma.deal.count({ where: { organizationId: user.organizationId, stageId: { in: stageIds } } }),
+        prisma.task.count({ where: { organizationId: user.organizationId, stageId: { in: stageIds } } }),
+        prisma.customRecord.count({ where: { organizationId: user.organizationId, stageId: { in: stageIds } } })
+      ]);
+      if (leadsCnt + dealsCnt + tasksCnt + customCnt > 0) {
+        return NextResponse.json({ error: 'Cannot delete: records exist in this blueprint\'s stages.' }, { status: 400 });
+      }
+    }
+
+    await prisma.blueprint.delete({ where: { id: bp.id } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Failed to delete blueprint:", error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

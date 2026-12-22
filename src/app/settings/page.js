@@ -721,7 +721,7 @@ export default function SettingsPage() {
     setIsLoading(true);
     try {
       const token = await getAuthToken();
-      const res = await fetch(`/api/blueprint?moduleType=${targetModule}`, {
+      const res = await fetch(`/api/blueprint?moduleType=${targetModule}&includeInactive=1`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
@@ -1040,6 +1040,7 @@ export default function SettingsPage() {
   const handleAddStage = async (e) => {
     e.preventDefault();
     try {
+      const token = await getAuthToken();
       const payload = {
         ...newStage,
         blueprintId: blueprint.id
@@ -1047,7 +1048,7 @@ export default function SettingsPage() {
 
       const res = await fetch('/api/stages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(payload)
       });
 
@@ -1247,9 +1248,10 @@ export default function SettingsPage() {
 
     // API Call
     try {
+      const token = await getAuthToken();
       await fetch('/api/stages/reorder', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
           updates: updatedItems.map(s => ({ id: s.id, orderIndex: s.orderIndex }))
         })
@@ -1306,13 +1308,17 @@ export default function SettingsPage() {
     }
 
     try {
+      const token = await getAuthToken();
       if (selectedRule.id) {
-        await fetch(`/api/transitions?id=${selectedRule.id}`, { method: 'DELETE' });
+        await fetch(`/api/transitions?id=${selectedRule.id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
       }
 
       const res = await fetch('/api/transitions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
           blueprintId: blueprint.id,
           name: selectedRule.name,
@@ -1342,7 +1348,11 @@ export default function SettingsPage() {
     if (!selectedRule.id) return;
     showConfirm("Delete Rule", "Are you sure you want to remove this rule?", async () => {
       try {
-        const res = await fetch(`/api/transitions?id=${selectedRule.id}`, { method: 'DELETE' });
+        const token = await getAuthToken();
+        const res = await fetch(`/api/transitions?id=${selectedRule.id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
         if (res.ok) {
           setSelectedRule(null);
           fetchBlueprint();
@@ -2797,9 +2807,10 @@ export default function SettingsPage() {
                                         checked={bp.isActive}
                                         onChange={async () => {
                                           try {
+                                            const token = await getAuthToken();
                                             const res = await fetch('/api/blueprint', {
                                               method: 'PUT',
-                                              headers: { 'Content-Type': 'application/json' },
+                                              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                                               body: JSON.stringify({ id: bp.id, isActive: !bp.isActive })
                                             });
                                             if (res.ok) fetchBlueprintsList();
@@ -2810,6 +2821,37 @@ export default function SettingsPage() {
                                         <div style={{ position: 'absolute', top: '2px', left: bp.isActive ? '18px' : '2px', width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', transition: 'all 0.2s' }}></div>
                                       </div>
                                     </label>
+                                    <button
+                                      type="button"
+                                      title="Delete blueprint"
+                                      onClick={() => {
+                                        showConfirm(
+                                          `Delete "${bp.name}"`,
+                                          'Are you sure you want to delete this blueprint? This cannot be undone.',
+                                          async () => {
+                                            try {
+                                              const token = await getAuthToken();
+                                              const res = await fetch(`/api/blueprint?id=${bp.id}`, {
+                                                method: 'DELETE',
+                                                headers: { 'Authorization': `Bearer ${token}` }
+                                              });
+                                              if (res.ok) {
+                                                toast.success('Blueprint deleted');
+                                                fetchBlueprintsList();
+                                              } else {
+                                                const err = await res.json().catch(() => ({}));
+                                                toast.error(err.error || 'Failed to delete blueprint');
+                                              }
+                                            } catch {
+                                              toast.error('Failed to delete blueprint');
+                                            }
+                                          }
+                                        );
+                                      }}
+                                      style={{ marginLeft: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px', borderRadius: '6px', background: '#fef2f2', border: '1px solid #fecaca', color: '#ef4444', cursor: 'pointer', verticalAlign: 'middle' }}
+                                    >
+                                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" /></svg>
+                                    </button>
                                   </td>
 
                                 </tr>
@@ -4621,16 +4663,15 @@ export default function SettingsPage() {
                                 setSelectedRule({ ...selectedRule, executionCriteria: { ...selectedRule.executionCriteria, conditions: newConds } });
                               }}>
                                 <option value="">Select Field</option>
-                                <optgroup label="Standard Fields">
-                                  <option value="firstName">First Name</option>
-                                  <option value="lastName">Last Name</option>
-                                  <option value="email">Email</option>
-                                  <option value="phone">Phone</option>
-                                  <option value="owner">Owner</option>
-                                </optgroup>
-                                {blueprint.fields.length > 0 && (
-                                  <optgroup label="Custom Fields">
-                                    {blueprint.fields.map(f => <option key={f.id} value={f.name}>{f.label}</option>)}
+                                {blueprint.fields.length > 0 ? (
+                                  blueprint.fields.map(f => <option key={f.id} value={f.name}>{f.label}</option>)
+                                ) : (
+                                  <optgroup label="Standard Fields">
+                                    <option value="firstName">First Name</option>
+                                    <option value="lastName">Last Name</option>
+                                    <option value="email">Email</option>
+                                    <option value="phone">Phone</option>
+                                    <option value="owner">Owner</option>
                                   </optgroup>
                                 )}
                               </select>
@@ -4847,7 +4888,7 @@ export default function SettingsPage() {
                             if (actionDef.id === 'tags') {
                               setTagBuilder({ isOpen: true, name: '', color: tagColors[0] });
                             } else if (actionDef.id === 'fieldUpdates') {
-                              setFieldUpdateBuilder({ isOpen: true, field: 'firstName', value: '' });
+                              setFieldUpdateBuilder({ isOpen: true, field: blueprint?.fields?.[0]?.name || '', value: '' });
                             } else if (actionDef.id === 'createRecords') {
                               setCreateRecordBuilder({ isOpen: true, targetModule: 'Task', autoLink: true, mappings: [{ targetField: 'name', sourceField: '' }] });
                             } else {
@@ -4955,14 +4996,19 @@ export default function SettingsPage() {
                           onChange={(e) => setFieldUpdateBuilder({ ...fieldUpdateBuilder, field: e.target.value })}
                           style={{ width: '100%', padding: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '1rem', outline: 'none' }}
                         >
-                          <option value="firstName">First Name</option>
-                          <option value="lastName">Last Name</option>
-                          <option value="email">Email</option>
-                          <option value="phone">Phone</option>
-                          <option value="owner">Owner</option>
-                          {blueprint?.fields?.map(f => (
-                            <option key={f.name} value={f.name}>{f.label} (Custom)</option>
-                          ))}
+                          {(blueprint?.fields?.length > 0) ? (
+                            blueprint.fields.map(f => (
+                              <option key={f.name} value={f.name}>{f.label}</option>
+                            ))
+                          ) : (
+                            <>
+                              <option value="firstName">First Name</option>
+                              <option value="lastName">Last Name</option>
+                              <option value="email">Email</option>
+                              <option value="phone">Phone</option>
+                              <option value="owner">Owner</option>
+                            </>
+                          )}
                         </select>
                       </div>
 
@@ -6316,6 +6362,9 @@ export default function SettingsPage() {
                     <option value="Account">Accounts</option>
                     <option value="Product">Products</option>
                     <option value="Task">Tasks</option>
+                    {customModules.filter(m => m.isActive !== false).map(m => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
                   </select>
 
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '0.5rem' }}>Target Field</label>
@@ -6812,6 +6861,9 @@ export default function SettingsPage() {
                   <option value="Account">Accounts</option>
                   <option value="Product">Products</option>
                   <option value="Task">Tasks</option>
+                  {customModules.filter(m => m.isActive !== false).map(m => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
                 </select>
               </div>
 

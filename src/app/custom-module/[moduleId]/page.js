@@ -122,6 +122,7 @@ export default function CustomModulePage() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
+          ...(updatedData.stageId ? { stageId: updatedData.stageId } : {}),
           customData: updatedData.customData || updatedData
         })
       });
@@ -299,6 +300,13 @@ export default function CustomModulePage() {
           setSelectedRecord(null); // Close preview panel when editing
         } : null}
         onLeadUpdate={handleUpdateRecord}
+        onTransition={async (a, b, c) => {
+          const recordId = selectedRecord?.id || a;
+          const toStageId = (typeof b === 'string' && b !== recordId) ? b : (typeof a === 'string' && a !== recordId ? a : null);
+          const customDataUpdates = (c && typeof c === 'object') ? c : (b && typeof b === 'object' ? b : {});
+          if (!recordId || !toStageId) return;
+          await handleUpdateRecord({ id: recordId, stageId: toStageId, ...customDataUpdates });
+        }}
         tags={tags}
         hasNext={hasNext}
         hasPrev={hasPrev}
