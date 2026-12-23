@@ -293,7 +293,13 @@ export default function SettingsPage() {
 
   const onEdgeClick = useCallback((event, edge) => {
     setSelectedCanvasItem({ type: 'edge', data: edge });
-  }, []);
+    if (edge?.data?.ruleId && blueprint?.transitions) {
+      const existingRule = blueprint.transitions.find(t => t.id === edge.data.ruleId);
+      if (existingRule) {
+        openRuleModal(existingRule);
+      }
+    }
+  }, [blueprint]);
 
   const onConnect = useCallback((params) => {
     if (!params?.source || !params?.target || params.source === params.target || params.source === 'start' || params.target === 'start') {
@@ -312,6 +318,14 @@ export default function SettingsPage() {
       )
     );
     setSelectedCanvasItem({ type: 'new_edge', data: params });
+    openRuleModal();
+    setTimeout(() => {
+      setSelectedRule((prev) => ({
+        ...prev,
+        fromStageIds: [params.source],
+        toStageId: params.target
+      }));
+    }, 0);
   }, []);
 
   const [isLoading, setIsLoading] = useState(true);
