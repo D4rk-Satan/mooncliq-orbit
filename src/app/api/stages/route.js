@@ -13,7 +13,7 @@ export async function POST(request) {
 
     const bp = await prisma.blueprint.findFirst({
       where: { id: blueprintId, organizationId: session.organizationId },
-      select: { id: true }
+      select: { id: true, moduleType: true }
     });
     if (!bp) {
       return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
@@ -36,6 +36,21 @@ export async function POST(request) {
         requiredFields: []
       }
     });
+
+    const isCustomModule = !['Lead', 'Deal', 'Account', 'Product', 'Task'].includes(bp.moduleType);
+    if (isCustomModule) {
+      await prisma.customRecord.updateMany({
+        where: {
+          organizationId: session.organizationId,
+          customModuleId: bp.moduleType,
+          stageId: null
+        },
+        data: {
+          blueprintId: bp.id,
+          stageId: newStage.id
+        }
+      });
+    }
 
     return NextResponse.json(newStage);
   } catch (error) {

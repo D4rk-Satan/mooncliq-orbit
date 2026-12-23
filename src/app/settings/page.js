@@ -296,7 +296,21 @@ export default function SettingsPage() {
   }, []);
 
   const onConnect = useCallback((params) => {
-    // Jab aap mouse se line kheenchenge, ye trigger hoga
+    if (!params?.source || !params?.target || params.source === params.target || params.source === 'start' || params.target === 'start') {
+      return;
+    }
+    setEdges((eds) =>
+      addEdge(
+        {
+          ...params,
+          id: 'temp-new-edge',
+          animated: true,
+          label: 'New Transition',
+          style: { stroke: '#6366f1', strokeWidth: 2, strokeDasharray: '5 5' }
+        },
+        eds.filter((e) => e.id !== 'temp-new-edge')
+      )
+    );
     setSelectedCanvasItem({ type: 'new_edge', data: params });
   }, []);
 
@@ -3289,7 +3303,7 @@ export default function SettingsPage() {
                                         <button onClick={() => {
                                           const newConds = [...(entryCriteriaForm.conditions || []), { field: '', operator: 'is', value: '' }];
                                           setEntryCriteriaForm({ ...entryCriteriaForm, conditions: newConds });
-                                        }} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 500, padding: 0 }}>+ Add Condition</button>
+                                        }} style={{ alignSelf: 'flex-start', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', padding: '0.4rem 0.85rem' }}>+ Add Condition</button>
                                       </div>
                                     )}
 
@@ -4580,6 +4594,10 @@ export default function SettingsPage() {
                   )}
                 </div>
 
+                <div style={{ display: 'flex', alignItems: 'center', paddingTop: '1.75rem', color: '#94a3b8', fontSize: '1.25rem', fontWeight: 700, flexShrink: 0 }}>
+                  →
+                </div>
+
                 <div style={{ flex: 1 }}>
                   <label className="form-label" style={{ marginBottom: '0.5rem', display: 'block', fontWeight: 600 }}>Destination Stage (To)</label>
                   <select className="form-input" value={selectedRule.toStageId || ""} onChange={e => {
@@ -4601,26 +4619,32 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', marginBottom: '1.5rem' }}>
-                <button
-                  onClick={() => setActiveRuleTab('before')}
-                  style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeRuleTab === 'before' ? '2px solid var(--primary)' : '2px solid transparent', color: activeRuleTab === 'before' ? 'var(--primary)' : '#64748b', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  Before
-                </button>
-                <button
-                  onClick={() => setActiveRuleTab('during')}
-                  style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeRuleTab === 'during' ? '2px solid var(--primary)' : '2px solid transparent', color: activeRuleTab === 'during' ? 'var(--primary)' : '#64748b', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  During
-                </button>
-                <button
-                  onClick={() => setActiveRuleTab('after')}
-                  style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeRuleTab === 'after' ? '2px solid var(--primary)' : '2px solid transparent', color: activeRuleTab === 'after' ? 'var(--primary)' : '#64748b', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  After
-                </button>
-              </div>
+              {(() => {
+                const beforeCount = (selectedRule.executionCriteria?.conditions || []).length;
+                const duringCount = (selectedRule.requiredFields || []).length + (selectedRule.checklists || []).length + (selectedRule.customMessage ? 1 : 0);
+                const afterCount = Object.values(selectedRule.afterActions || {}).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : (v ? 1 : 0)), 0);
+                const tabBtn = (key, label, count) => (
+                  <button
+                    key={key}
+                    onClick={() => setActiveRuleTab(key)}
+                    style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeRuleTab === key ? '2px solid var(--primary)' : '2px solid transparent', color: activeRuleTab === key ? 'var(--primary)' : '#64748b', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+                  >
+                    <span>{label}</span>
+                    {count > 0 && (
+                      <span style={{ fontSize: '0.72rem', padding: '0.1rem 0.45rem', borderRadius: '999px', background: activeRuleTab === key ? '#eff6ff' : '#f1f5f9', color: activeRuleTab === key ? 'var(--primary)' : '#475569', fontWeight: 700 }}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+                return (
+                  <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', marginBottom: '1.5rem' }}>
+                    {tabBtn('before', 'Before', beforeCount)}
+                    {tabBtn('during', 'During', duringCount)}
+                    {tabBtn('after', 'After', afterCount)}
+                  </div>
+                );
+              })()}
 
               <div style={{ minHeight: '300px' }}>
 
@@ -4641,10 +4665,10 @@ export default function SettingsPage() {
                         {(selectedRule.executionCriteria.conditions || []).map((cond, idx) => (
                           <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                             {idx > 0 && (
-                              <div style={{ paddingLeft: '2rem' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.25rem 0' }}>
+                                <div style={{ flex: 1, height: '1px', background: '#e2e8f0' }} />
                                 <select
-                                  className="form-input"
-                                  style={{ width: '80px', padding: '0.1rem 0.5rem', fontSize: '0.8rem', background: '#f8fafc' }}
+                                  style={{ padding: '0.15rem 0.65rem', fontSize: '0.75rem', fontWeight: 700, background: '#eff6ff', color: 'var(--primary)', border: '1px solid #bfdbfe', borderRadius: '999px', cursor: 'pointer', outline: 'none' }}
                                   value={cond.logical || 'AND'}
                                   onChange={e => {
                                     const newConds = [...(selectedRule.executionCriteria.conditions || [])];
@@ -4655,6 +4679,7 @@ export default function SettingsPage() {
                                   <option value="AND">AND</option>
                                   <option value="OR">OR</option>
                                 </select>
+                                <div style={{ flex: 1, height: '1px', background: '#e2e8f0' }} />
                               </div>
                             )}
                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -4707,7 +4732,7 @@ export default function SettingsPage() {
                         <button onClick={() => {
                           const newConds = [...(selectedRule.executionCriteria.conditions || []), { field: '', operator: 'is', value: '' }];
                           setSelectedRule({ ...selectedRule, executionCriteria: { ...selectedRule.executionCriteria, conditions: newConds } });
-                        }} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 500, padding: 0 }}>+ Add Condition</button>
+                        }} style={{ alignSelf: 'flex-start', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', padding: '0.4rem 0.85rem' }}>+ Add Condition</button>
                       </div>
                     </div>
                   </div>
@@ -4715,6 +4740,12 @@ export default function SettingsPage() {
 
                 {activeRuleTab === 'during' && (
                   <div>
+                    {!selectedRule.hasCustomMessage && (selectedRule.checklists || []).length === 0 && (selectedRule.requiredFields || []).length === 0 && (
+                      <div style={{ padding: '1.25rem 1.5rem', border: '1px dashed #cbd5e1', borderRadius: '8px', background: '#f8fafc', marginBottom: '1rem', color: '#475569', fontSize: '0.875rem' }}>
+                        <strong style={{ color: '#0f172a', display: 'block', marginBottom: '0.25rem' }}>No transition requirements yet</strong>
+                        Use <strong>+ Add</strong> to require fields, checklists, or a custom message before the user completes this transition.
+                      </div>
+                    )}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.5rem', position: 'relative' }} ref={addMenuRef}>
                       <button onClick={() => { setIsAddMenuOpen(!isAddMenuOpen); setIsFieldMenuOpen(false); }} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <span>+</span> Add
