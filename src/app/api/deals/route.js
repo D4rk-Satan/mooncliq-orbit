@@ -63,22 +63,35 @@ export const POST = withPermission('Deal', 'create', async (request, user) => {
       stageId, customData, blueprintId
     } = data;
 
+    let resolvedStageId = stageId || null;
+    if (!resolvedStageId && blueprintId) {
+      const firstStage = await prisma.stage.findFirst({
+        where: { blueprintId },
+        orderBy: { orderIndex: 'asc' },
+        select: { id: true }
+      });
+      resolvedStageId = firstStage?.id || null;
+    }
+
+    const toStr = (v) => (v && typeof v === 'object' ? (v.name || v.id || null) : (v || null));
+    const toFloat = (v) => (v !== '' && v !== null && v !== undefined && !isNaN(Number(v)) ? parseFloat(v) : null);
+
     const newDeal = await prisma.deal.create({
       data: {
         organizationId: user.organizationId,
-        blueprintId,
-        stageId,
-        owner,
+        blueprintId: blueprintId || null,
+        stageId: resolvedStageId,
+        owner: owner || null,
         dealName,
-        companyName,
-        address,
-        convertedFromLead,
-        email,
-        primaryContact,
-        alternatePhone,
-        dealValue,
-        probability,
-        weightedValue,
+        companyName: toStr(companyName),
+        address: address || null,
+        convertedFromLead: toStr(convertedFromLead),
+        email: email || null,
+        primaryContact: primaryContact || null,
+        alternatePhone: alternatePhone || null,
+        dealValue: toFloat(dealValue),
+        probability: toFloat(probability),
+        weightedValue: toFloat(weightedValue),
         expectedCloseDate: expectedCloseDate ? new Date(expectedCloseDate) : null,
         actualCloseDate: actualCloseDate ? new Date(actualCloseDate) : null,
         dealSource,
@@ -100,9 +113,10 @@ export const POST = withPermission('Deal', 'create', async (request, user) => {
     await prisma.auditLog.create({
       data: {
         organizationId: user.organizationId,
-        DealId: newDeal.id,
+        moduleType: "Deal",
+        recordId: newDeal.id,
         actionType: "DealCreated",
-        details: { stageId }
+        details: { stageId: resolvedStageId }
       }
     });
 

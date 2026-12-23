@@ -264,7 +264,7 @@ export default function CustomModulePage() {
         blueprint={blueprint}
         tags={tags}
         onBulkTagApply={handleBulkTagApply}
-        supportKanban={true}
+        supportKanban={(blueprint?.stages?.length ?? 0) > 0}
         onDropRecord={handleDropRecord}
         onRecordClick={(record) => setSelectedRecord(record)} // Open slide over panel on row click
         onEditClick={hasPermission(userInfo, moduleDef.name, 'edit') ? (record) => setRecordToEdit(record) : null}

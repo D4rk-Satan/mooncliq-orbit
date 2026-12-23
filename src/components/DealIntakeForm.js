@@ -187,6 +187,9 @@ export default function DealIntakeForm({ isOpen, onClose, onSave }) {
     const fieldsToValidate = sectionFields.map(f => standardFieldsList.includes(f.name) ? f.name : `customData.${f.name}`);
 
     const isValid = await trigger(fieldsToValidate);
+    if (!isValid) {
+      console.error("Deal step validation failed:", { fieldsToValidate, errors });
+    }
 
     if (isValid) {
       if (currentStep < orderedSections.length - 1) {
@@ -223,6 +226,8 @@ export default function DealIntakeForm({ isOpen, onClose, onSave }) {
           setCustomData({});
           setCurrentStep(0);
           onClose();
+        }, (validationErrors) => {
+          console.error("Deal form validation errors:", validationErrors);
         })();
       }
     }
@@ -239,7 +244,7 @@ export default function DealIntakeForm({ isOpen, onClose, onSave }) {
             <p className="text-muted mt-2">Fetching Blueprint from Database</p>
           </div>
         ) : (
-          <form onSubmit={handleNextOrSave} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+          <form noValidate onSubmit={handleNextOrSave} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
             <div className="slide-header" style={{ flexShrink: 0, backgroundColor: '#ffffff', zIndex: 10, display: 'flex', flexDirection: 'column', borderBottom: '1px solid #f1f5f9' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: orderedSections.length > 1 ? '1.5rem' : '0' }}>
                 <span className="slide-eyebrow" style={{ color: 'var(--primary)', letterSpacing: '0.1em', fontWeight: 700 }}>NEW {blueprint?.moduleType?.toUpperCase() || 'DEAL'}</span>

@@ -213,7 +213,8 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
       const token = tokens.idToken.toString();
 
       const payload = {
-        blueprintId: blueprint.id,
+        blueprintId: blueprint?.id || null,
+        moduleType: blueprint?.moduleType || null,
         layoutConfig: newSections,
         fields: newFields
       };
@@ -413,7 +414,8 @@ export default function LayoutBuilder({ selectedModule, onDirtyChange, shakeTrig
         filters: newField.type === 'lookup' ? (newField.filters || []) : [],
         mappings: newField.type === 'lookup' ? (newField.mappings || []) : [],
         subformFields: newField.type === 'subform' ? (newField.subformFields || []) : null,
-        blueprintId: blueprint.id,
+        blueprintId: blueprint?.id || null,
+        moduleType: blueprint?.moduleType || null,
         sectionName: targetSection,
         sectionOrder: 999
       };

@@ -122,22 +122,28 @@ export async function POST(request) {
         const { customModuleId, blueprintId, stageId, owner, customData, ...flatCustomData } = data;
         const finalCustomData = { ...(customData || {}), ...flatCustomData };
 
-        if (!customModuleId || !blueprintId || !stageId) {
-            return NextResponse.json({ error: 'Module, Blueprint, and Stage IDs are required' }, { status: 400 });
+        if (!customModuleId) {
+            return NextResponse.json({ error: 'Module ID is required' }, { status: 400 });
         }
 
-        // --- AUTO-NUMBER LOGIC START ---
-        // Fetch blueprint with fields for validation + autonumber
-        const blueprint = await prisma.blueprint.findFirst({
-            where: { id: blueprintId, organizationId: user.organizationId },
-            include: { fields: true }
-        });
-        if (!blueprint) {
-            return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
-        }
+        // Fetch module-level fields first; optionally fetch blueprint if blueprintId is provided
+        const [moduleFields, blueprint] = await Promise.all([
+            prisma.field.findMany({
+                where: { organizationId: user.organizationId, moduleType: customModuleId },
+                orderBy: { orderIndex: 'asc' }
+            }),
+            blueprintId
+                ? prisma.blueprint.findFirst({
+                    where: { id: blueprintId, organizationId: user.organizationId },
+                    include: { fields: true }
+                })
+                : Promise.resolve(null)
+        ]);
 
-        const sanitizedData = sanitizeRecordFields(blueprint.fields, finalCustomData);
-        const validation = validateRecordFields(blueprint.fields, sanitizedData);
+        const fieldsForValidation = moduleFields.length > 0 ? moduleFields : (blueprint?.fields || []);
+        const validationInput = { ...finalCustomData, owner: owner || finalCustomData.owner || user.id };
+        const sanitizedData = sanitizeRecordFields(fieldsForValidation, validationInput);
+        const validation = validateRecordFields(fieldsForValidation, sanitizedData);
         if (!validation.valid) {
             return NextResponse.json({ error: validation.firstError, errors: validation.errors }, { status: 400 });
         }
@@ -186,8 +192,8 @@ export async function POST(request) {
             data: {
                 organizationId: user.organizationId,
                 customModuleId,
-                blueprintId,
-                stageId,
+                blueprintId: blueprint?.id || null,
+                stageId: stageId || null,
                 owner: owner || user.email,
                 customData: finalCustomData, // Use the correctly extracted customData
                 lastActivityDate: new Date(),

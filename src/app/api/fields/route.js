@@ -9,19 +9,30 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const data = await request.json();
-    const { name, label, type, options, blueprintId, isRequired, targetModule, targetDisplayField, isMultiSelect, isBiDirectional, mappings, relatedListLabel, isPublic, filters, subformFields, sectionName, sectionOrder } = data;
+    const { name, label, type, options, blueprintId, moduleType, isRequired, targetModule, targetDisplayField, isMultiSelect, isBiDirectional, mappings, relatedListLabel, isPublic, filters, subformFields, sectionName, sectionOrder } = data;
 
-    const bp = await prisma.blueprint.findFirst({
-      where: { id: blueprintId, organizationId: session.organizationId },
-      select: { id: true }
-    });
-    if (!bp) {
-      return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
+    if (!blueprintId && !moduleType) {
+      return NextResponse.json({ error: 'Blueprint ID or Module Type is required' }, { status: 400 });
     }
+
+    let bp = null;
+    if (blueprintId) {
+      bp = await prisma.blueprint.findFirst({
+        where: { id: blueprintId, organizationId: session.organizationId },
+        select: { id: true, moduleType: true }
+      });
+      if (!bp) {
+        return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
+      }
+    }
+
+    const resolvedModuleType = moduleType || bp?.moduleType;
 
     // Get the highest orderIndex to append at the end
     const lastField = await prisma.field.findFirst({
-      where: { blueprintId },
+      where: blueprintId
+        ? { blueprintId }
+        : { organizationId: session.organizationId, moduleType: resolvedModuleType },
       orderBy: { orderIndex: 'desc' }
     });
     
@@ -29,7 +40,9 @@ export async function POST(request) {
 
     const newField = await prisma.field.create({
       data: {
-        blueprintId,
+        blueprintId: blueprintId || null,
+        organizationId: session.organizationId,
+        moduleType: resolvedModuleType,
         name,
         label,
         type,

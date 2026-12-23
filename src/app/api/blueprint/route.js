@@ -61,8 +61,60 @@ export async function GET(request) {
       }
     });
 
+    const isCustomModule = !['Lead', 'Deal', 'Account', 'Product', 'Task', 'ALL'].includes(moduleType);
+    const isDecoupledModule = isCustomModule || ['Account', 'Product', 'Lead', 'Deal', 'Task'].includes(moduleType);
+    if (blueprint && isDecoupledModule) {
+      const [moduleFields, moduleLayout] = await Promise.all([
+        prisma.field.findMany({
+          where: { organizationId: user.organizationId, moduleType },
+          orderBy: { orderIndex: 'asc' }
+        }),
+        prisma.moduleLayout.findUnique({
+          where: {
+            organizationId_moduleType: {
+              organizationId: user.organizationId,
+              moduleType
+            }
+          }
+        })
+      ]);
+      if (moduleFields.length > 0) {
+        blueprint.fields = moduleFields;
+      }
+      if (moduleLayout?.layoutConfig !== undefined && moduleLayout?.layoutConfig !== null) {
+        blueprint.layoutConfig = moduleLayout.layoutConfig;
+      }
+    }
+
+    if (!blueprint && isDecoupledModule) {
+      const [moduleFields, moduleLayout] = await Promise.all([
+        prisma.field.findMany({
+          where: { organizationId: user.organizationId, moduleType },
+          orderBy: { orderIndex: 'asc' }
+        }),
+        prisma.moduleLayout.findUnique({
+          where: {
+            organizationId_moduleType: {
+              organizationId: user.organizationId,
+              moduleType
+            }
+          }
+        })
+      ]);
+      return NextResponse.json({
+        id: null,
+        organizationId: user.organizationId,
+        moduleType,
+        isActive: false,
+        fields: moduleFields,
+        layoutConfig: moduleLayout?.layoutConfig ?? {},
+        stages: [],
+        transitions: []
+      });
+    }
+
     if (!blueprint) {
-      // Auto-initialize default blueprint if it doesn't exist
+      // Auto-initialize default blueprint if it doesn't exist (standard modules only)
       blueprint = await prisma.blueprint.create({
         data: {
           organizationId: user.organizationId,
@@ -141,8 +193,26 @@ export async function POST(request) {
         targetField,
         version: 1,
         ...getDefaultBlueprintData(moduleType)
+      },
+      include: {
+        stages: { orderBy: { orderIndex: 'asc' } }
       }
     });
+
+    const isCustomModule = !['Lead', 'Deal', 'Account', 'Product', 'Task'].includes(moduleType);
+    if (isCustomModule && newBlueprint.stages?.length > 0) {
+      await prisma.customRecord.updateMany({
+        where: {
+          organizationId: user.organizationId,
+          customModuleId: moduleType,
+          stageId: null
+        },
+        data: {
+          blueprintId: newBlueprint.id,
+          stageId: newBlueprint.stages[0].id
+        }
+      });
+    }
 
     return NextResponse.json(newBlueprint);
   } catch (error) {
@@ -176,7 +246,8 @@ export async function DELETE(request) {
     if (bp.isActive) {
       return NextResponse.json({ error: 'Deactivate this blueprint before deleting it.' }, { status: 400 });
     }
-    if (bp._count.fields > 0) {
+    const isStandardModule = false;
+    if (isStandardModule && bp._count.fields > 0) {
       return NextResponse.json({ error: 'Cannot delete primary blueprint with form fields.' }, { status: 400 });
     }
 

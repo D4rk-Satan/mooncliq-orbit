@@ -170,6 +170,29 @@ export default function DealModule() {
     }
   };
 
+  const handleCreateDeal = async (payload) => {
+    try {
+      const token = await getAuthToken();
+      const res = await fetch('/api/deals', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const createdDeal = await res.json();
+        setDeals(prev => [createdDeal, ...prev]);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        console.error('Failed to create deal:', err);
+      }
+    } catch (error) {
+      console.error('Error creating deal:', error);
+    }
+  };
+
   const handleDealUpdate = (updatedDealFromServer) => {
     setDeals(prevDeals => prevDeals.map(Deal =>
       Deal.id === updatedDealFromServer.id ? updatedDealFromServer : Deal
@@ -282,7 +305,7 @@ export default function DealModule() {
       <DealIntakeForm
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
-        onSave={handleDealUpdate}
+        onSave={handleCreateDeal}
       />
 
       <SlideOverPanel

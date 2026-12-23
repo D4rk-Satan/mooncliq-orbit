@@ -153,8 +153,10 @@ model Stage {
 }
 
 model Field {
-  id                 String    @id @default(uuid())
-  blueprintId        String
+  id                 String     @id @default(uuid())
+  blueprintId        String?
+  organizationId     String?
+  moduleType         String?
   name               String
   label              String
   type               String
@@ -175,9 +177,21 @@ model Field {
   sectionName        String    @default("General Information")
   sectionOrder       Int       @default(0)
   defaultValue       String?
-  blueprint          Blueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  blueprint          Blueprint? @relation(fields: [blueprintId], references: [id], onDelete: SetNull)
 
   @@index([blueprintId, orderIndex])
+  @@index([organizationId, moduleType, orderIndex])
+}
+
+model ModuleLayout {
+  id             String   @id @default(uuid())
+  organizationId String
+  moduleType     String
+  layoutConfig   Json?
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@unique([organizationId, moduleType])
+  @@index([organizationId, moduleType])
 }
 
 model Transition {
@@ -201,8 +215,8 @@ model Transition {
 model Lead {
   id               String       @id @default(uuid())
   organizationId   String
-  blueprintId      String
-  stageId          String
+  blueprintId      String?
+  stageId          String?
   firstName        String?
   lastName         String?
   email            String?
@@ -226,9 +240,9 @@ model Lead {
   state            String?
   street           String?
   zipCode          String?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
+  blueprint        Blueprint?   @relation(fields: [blueprintId], references: [id], onDelete: SetNull)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  stage            Stage?       @relation(fields: [stageId], references: [id], onDelete: SetNull)
   tags             Tag[]        @relation("LeadToTag")
 }
 
@@ -267,8 +281,8 @@ model Tag {
 model Account {
   id               String       @id @default(uuid())
   organizationId   String
-  blueprintId      String
-  stageId          String
+  blueprintId      String?
+  stageId          String?
   email            String?
   website          String?
   contactPerson    String?
@@ -291,16 +305,16 @@ model Account {
   status           String       @default("Active")
   taxId            String?
   teamSize         Int?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
+  blueprint        Blueprint?   @relation(fields: [blueprintId], references: [id], onDelete: SetNull)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  stage            Stage?       @relation(fields: [stageId], references: [id], onDelete: SetNull)
 }
 
 model Product {
   id               String       @id @default(uuid())
   organizationId   String
-  blueprintId      String
-  stageId          String
+  blueprintId      String?
+  stageId          String?
   name             String
   sku              String?
   customData       Json         @default("{}")
@@ -315,9 +329,9 @@ model Product {
   status           String       @default("Active")
   totalRevenue     Float?
   unitPrice        Float?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
+  blueprint        Blueprint?   @relation(fields: [blueprintId], references: [id], onDelete: SetNull)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  stage            Stage?       @relation(fields: [stageId], references: [id], onDelete: SetNull)
 
   @@unique([organizationId, sku])
 }
@@ -325,8 +339,8 @@ model Product {
 model Task {
   id               String       @id @default(uuid())
   organizationId   String
-  blueprintId      String
-  stageId          String
+  blueprintId      String?
+  stageId          String?
   taskName         String
   startDateTime    DateTime?
   dueDateTime      DateTime?
@@ -347,9 +361,9 @@ model Task {
   relatedModule    String?
   relatedRecordId  String?
   taskAutomation   String?
-  blueprint        Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
+  blueprint        Blueprint?   @relation(fields: [blueprintId], references: [id], onDelete: SetNull)
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  stage            Stage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  stage            Stage?       @relation(fields: [stageId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, createdAt(sort: Desc)])
   @@index([organizationId, owner, createdAt(sort: Desc)])
@@ -556,8 +570,8 @@ model CustomRecord {
   id               String    @id @default(uuid())
   organizationId   String
   customModuleId   String
-  blueprintId      String
-  stageId          String
+  blueprintId      String?
+  stageId          String?
   owner            String?
   customData       Json      @default("{}") // All dynamic fields (Address, Price, Disease, etc) will be saved here in JSONB
   createdAt        DateTime  @default(now())
@@ -566,8 +580,8 @@ model CustomRecord {
   lastModifiedById String?
 
   customModule CustomModule @relation(fields: [customModuleId], references: [id], onDelete: Cascade)
-  blueprint    Blueprint    @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
-  stage        Stage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  blueprint    Blueprint?   @relation(fields: [blueprintId], references: [id], onDelete: SetNull)
+  stage        Stage?       @relation(fields: [stageId], references: [id], onDelete: SetNull)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, customModuleId, createdAt(sort: Desc)])

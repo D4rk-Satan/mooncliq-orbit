@@ -1003,7 +1003,8 @@ export default function SettingsPage() {
         filters: newField.type === 'lookup' ? (newField.filters || []) : [],
         mappings: newField.type === 'lookup' ? (newField.mappings || []) : [],
         subformFields: newField.type === 'subform' ? (newField.subformFields || []) : null,
-        blueprintId: blueprint.id
+        blueprintId: blueprint?.id || null,
+        moduleType: blueprint?.moduleType || selectedModule
       };
 
       const res = await fetch('/api/fields', {
@@ -6359,8 +6360,6 @@ export default function SettingsPage() {
                   >
                     <option value="Lead">Leads</option>
                     <option value="Deal">Deals</option>
-                    <option value="Account">Accounts</option>
-                    <option value="Product">Products</option>
                     <option value="Task">Tasks</option>
                     {customModules.filter(m => m.isActive !== false).map(m => (
                       <option key={m.id} value={m.id}>{m.name}</option>
@@ -6858,8 +6857,6 @@ export default function SettingsPage() {
                 >
                   <option value="Lead">Leads</option>
                   <option value="Deal">Deals</option>
-                  <option value="Account">Accounts</option>
-                  <option value="Product">Products</option>
                   <option value="Task">Tasks</option>
                   {customModules.filter(m => m.isActive !== false).map(m => (
                     <option key={m.id} value={m.id}>{m.name}</option>

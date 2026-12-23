@@ -176,16 +176,6 @@ const PhoneInput = ({ field, value, onChange, onBlur }) => {
     onChange(field.name, combined);
   };
 
-  useEffect(() => {
-    if (!value) {
-      setPhoneNumber('');
-      return;
-    }
-    const digits = String(value).replace(/\D/g, '');
-    const local10 = digits.length > 10 ? digits.slice(-10) : digits;
-    setPhoneNumber(local10);
-  }, [value]);
-
   const handleNumberChange = (e) => {
     const cleanNum = e.target.value.replace(/\D/g, '').slice(0, 10);
     setPhoneNumber(cleanNum);

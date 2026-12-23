@@ -7,25 +7,53 @@ export async function PUT(request) {
     const user = await getAuthUser(request);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { blueprintId, layoutConfig, fields } = await request.json();
+    const { blueprintId, moduleType, layoutConfig, fields } = await request.json();
 
-    // Verify blueprint belongs to user's org
-    const bp = await prisma.blueprint.findFirst({ where: { id: blueprintId, organizationId: user.organizationId } });
-    if (!bp) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-    // Update layoutConfig
-    if (layoutConfig) {
-      await prisma.blueprint.update({
-        where: { id: blueprintId },
-        data: { layoutConfig }
-      });
+    if (!blueprintId && !moduleType) {
+      return NextResponse.json({ error: "Blueprint ID or Module Type is required" }, { status: 400 });
     }
 
-    // Update fields (if provided) — scoped to this blueprintId
+    let bp = null;
+    if (blueprintId) {
+      bp = await prisma.blueprint.findFirst({ where: { id: blueprintId, organizationId: user.organizationId } });
+      if (!bp) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    const resolvedModuleType = moduleType || bp?.moduleType;
+
+    // Update layoutConfig on Blueprint (if blueprintId exists) and ModuleLayout (always)
+    if (layoutConfig) {
+      if (blueprintId) {
+        await prisma.blueprint.update({
+          where: { id: blueprintId },
+          data: { layoutConfig }
+        });
+      }
+      if (resolvedModuleType) {
+        await prisma.moduleLayout.upsert({
+          where: {
+            organizationId_moduleType: {
+              organizationId: user.organizationId,
+              moduleType: resolvedModuleType
+            }
+          },
+          update: { layoutConfig },
+          create: {
+            organizationId: user.organizationId,
+            moduleType: resolvedModuleType,
+            layoutConfig
+          }
+        });
+      }
+    }
+
+    // Update fields (if provided) — scoped to blueprintId or moduleType
     if (fields && fields.length > 0) {
       await Promise.all(fields.map(f =>
         prisma.field.updateMany({
-          where: { id: f.id, blueprintId },
+          where: blueprintId
+            ? { id: f.id, blueprintId }
+            : { id: f.id, organizationId: user.organizationId, moduleType: resolvedModuleType },
           data: { sectionName: f.sectionName, sectionOrder: f.sectionOrder, orderIndex: f.orderIndex, isRequired: f.isRequired, isHidden: f.isHidden }
         })
       ));

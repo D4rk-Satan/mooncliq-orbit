@@ -8,41 +8,40 @@ import { getSubordinateUserIds, getUserIdentifiersList } from '../../../lib/hier
 export const POST = withPermission('Account', 'create', async (request, user) => {
   try {
 
-    const body = await req.json();
+    const body = await request.json();
     const { companyName, email, gstNo, website, address, contactPerson, customData, blueprintId } = body;
 
-    if (!companyName || !blueprintId) {
+    if (!companyName) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // Find the initial stage for this blueprint (Order Index 0)
-    let initialStage = await prisma.stage.findFirst({
-      where: { blueprintId, orderIndex: 0 }
-    });
-
-    // Fallback if no orderIndex 0 exists
-    if (!initialStage) {
+    let initialStage = null;
+    if (blueprintId) {
       initialStage = await prisma.stage.findFirst({
-        where: { blueprintId }
+        where: { blueprintId, orderIndex: 0 }
       });
-    }
-
-    if (!initialStage) {
-      initialStage = await prisma.stage.create({
-        data: {
-          name: 'Default',
-          blueprintId,
-          orderIndex: 0,
-          color: '#e2e8f0'
-        }
-      });
+      if (!initialStage) {
+        initialStage = await prisma.stage.findFirst({
+          where: { blueprintId }
+        });
+      }
+      if (!initialStage) {
+        initialStage = await prisma.stage.create({
+          data: {
+            name: 'Default',
+            blueprintId,
+            orderIndex: 0,
+            color: '#e2e8f0'
+          }
+        });
+      }
     }
 
     const account = await prisma.account.create({
       data: {
         organizationId: user.organizationId,
-        blueprintId,
-        stageId: initialStage.id,
+        blueprintId: blueprintId || null,
+        stageId: initialStage?.id || null,
         companyName,
         email,
         gstNo,

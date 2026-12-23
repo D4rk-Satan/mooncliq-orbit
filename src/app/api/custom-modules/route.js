@@ -75,42 +75,30 @@ export async function POST(request) {
                 }
             });
 
-            // 2. Fetch inline default layout
+            // 2. Fetch inline default layout & fields
             const defaultData = getCustomModuleBlueprintDefaults();
 
-            // 3. Create Blueprint
-            const blueprint = await tx.blueprint.create({
-                data: {
-                    organizationId: user.organizationId,
-                    moduleType: customModule.id, // Link to custom module ID
-                    name: `${name} Pipeline`,
-                    layoutConfig: {}
-                }
-            });
-
-            // 4. Create Stages
-            if (defaultData.stages?.create) {
-                for (const stage of defaultData.stages.create) {
-                    await tx.stage.create({
-                        data: {
-                            ...stage,
-                            blueprintId: blueprint.id
-                        }
-                    });
-                }
-            }
-
-            // 5. Create Fields
+            // 3. Create Fields directly at module level (decoupled from Blueprint)
             if (defaultData.fields?.create) {
                 for (const field of defaultData.fields.create) {
                     await tx.field.create({
                         data: {
                             ...field,
-                            blueprintId: blueprint.id
+                            organizationId: user.organizationId,
+                            moduleType: customModule.id
                         }
                     });
                 }
             }
+
+            // 4. Create ModuleLayout
+            await tx.moduleLayout.create({
+                data: {
+                    organizationId: user.organizationId,
+                    moduleType: customModule.id,
+                    layoutConfig: {}
+                }
+            });
 
             return customModule;
         });
