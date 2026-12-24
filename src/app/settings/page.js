@@ -2823,8 +2823,16 @@ export default function SettingsPage() {
                                   <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.9rem' }}>{bp.targetField || 'N/A'}</td>
 
                                   <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <div style={{ width: '24px', height: '24px', backgroundColor: '#e2e8f0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 'bold', color: '#64748b' }}>GK</div>
-                                    Just now
+                                    {(() => {
+                                      const modName = bp.lastModifiedBy || 'System';
+                                      const initials = modName.slice(0, 2).toUpperCase();
+                                      return (
+                                        <>
+                                          <div style={{ width: '24px', height: '24px', backgroundColor: '#e2e8f0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 'bold', color: '#475569' }}>{initials}</div>
+                                          <span>{modName}</span>
+                                        </>
+                                      );
+                                    })()}
                                   </td>
 
                                   {/* 2. Green Toggle Switch (Active/Inactive ke liye) aur "Edit Flow" button delete ho gaya */}

@@ -116,6 +116,7 @@ model Blueprint {
   layoutConfig   Json?
   isActive       Boolean        @default(true)
   updatedAt      DateTime       @default(now()) @updatedAt
+  lastModifiedBy String?
   entryCriteria  Json?
   executionOrder Int            @default(0)
   targetField    String         @default("")

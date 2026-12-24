@@ -14,31 +14,11 @@ export async function GET(request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     if (moduleType === 'ALL') {
-      const standardModules = ['Lead', 'Deal', 'Account', 'Product', 'Task'];
-      let blueprints = await prisma.blueprint.findMany({
+      const blueprints = await prisma.blueprint.findMany({
         where: { organizationId: user.organizationId },
-        orderBy: { updatedAt: 'desc' },
+        orderBy: [{ executionOrder: 'asc' }, { name: 'asc' }],
         include: { fields: true, stages: true }
       });
-
-      const existingTypes = blueprints.map(b => b.moduleType);
-      const missingModules = standardModules.filter(m => !existingTypes.includes(m));
-
-      if (missingModules.length > 0) {
-        for (const mod of missingModules) {
-          const newBp = await prisma.blueprint.create({
-            data: {
-              organizationId: user.organizationId,
-              moduleType: mod,
-              name: `Default ${mod} Pipeline`,
-              version: 1,
-              ...getDefaultBlueprintData(mod)
-            },
-            include: { fields: true, stages: true }
-          });
-          blueprints.push(newBp);
-        }
-      }
       return NextResponse.json(blueprints);
     }
 
@@ -154,8 +134,14 @@ export async function PUT(request) {
 
     if (!id) return NextResponse.json({ error: "Blueprint ID is required" }, { status: 400 });
 
+    const modifier = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { nickname: true, name: true, email: true }
+    });
+    const modifierName = modifier?.nickname || modifier?.name || modifier?.email || user.email || 'System';
+
     // Hum check kar rahe hain ki data me kya aaya hai, us hisab se update karenge
-    const updateData = {};
+    const updateData = { lastModifiedBy: modifierName };
     if (isActive !== undefined) updateData.isActive = isActive;
     if (entryCriteria !== undefined) updateData.entryCriteria = entryCriteria;
 
@@ -185,12 +171,19 @@ export async function POST(request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
+    const creator = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { nickname: true, name: true, email: true }
+    });
+    const creatorName = creator?.nickname || creator?.name || creator?.email || user.email || 'System';
+
     const newBlueprint = await prisma.blueprint.create({
       data: {
         organizationId: user.organizationId,
         moduleType,
         name,
         targetField,
+        lastModifiedBy: creatorName,
         version: 1,
         ...getDefaultBlueprintData(moduleType)
       },
