@@ -7,7 +7,7 @@ import DynamicField from "../../components/FieldRegistry";
 import AlertsSettingsView from "../../components/AlertsSettingsView";
 import ChatSlaSettingsCard from "../../components/ChatSlaSettingsCard";
 import CampaignsView from "../campaigns/CampaignsView";
-import { ReactFlow, Controls, Background, applyNodeChanges, applyEdgeChanges, addEdge, Handle, Position } from '@xyflow/react';
+import { ReactFlow, Controls, Background, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, Handle, Position } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import dagre from 'dagre';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -41,7 +41,7 @@ const StartNode = ({ data }) => (
 );
 
 const StageNode = ({ data }) => (
-  <div style={{ padding: '10px 20px', borderRadius: '8px', background: 'white', color: '#1e293b', fontWeight: 'bold', fontSize: '14px', border: `2px solid ${data.color || '#e2e8f0'}`, boxShadow: '0 2px 4px rgba(0,0,0,0.05)', minWidth: '150px', textAlign: 'center' }}>
+  <div style={{ padding: '10px 20px', borderRadius: '8px', background: 'white', color: '#1e293b', fontWeight: 'bold', fontSize: '14px', border: `2px ${data.isActive === false ? 'dashed' : 'solid'} ${data.color || '#e2e8f0'}`, boxShadow: '0 2px 4px rgba(0,0,0,0.05)', minWidth: '150px', textAlign: 'center', opacity: data.isActive === false ? 0.45 : 1 }}>
     <Handle type="target" position={Position.Top} style={{ background: '#94a3b8' }} />
     {data.label}
     <Handle type="source" position={Position.Bottom} style={{ background: '#94a3b8' }} />
@@ -341,6 +341,8 @@ export default function SettingsPage() {
   const [isSavingEntry, setIsSavingEntry] = useState(false);
 
   const [confirmState, setConfirmState] = useState({ isOpen: false, title: '', message: '', onConfirm: () => { } });
+  const [deactivateStageModal, setDeactivateStageModal] = useState(null);
+  const [editingStage, setEditingStage] = useState(null);
 
   const showConfirm = (title, message, onConfirm, isDestructive = true, confirmText = 'Delete', cancelText = 'Cancel') => {
     setConfirmState({
@@ -1094,7 +1096,11 @@ export default function SettingsPage() {
   const handleDeleteStage = (id) => {
     showConfirm("Delete Stage", "Are you sure you want to delete this stage? This action cannot be undone.", async () => {
       try {
-        const res = await fetch(`/api/stages?id=${id}`, { method: 'DELETE' });
+        const token = await getAuthToken();
+        const res = await fetch(`/api/stages?id=${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
         if (!res.ok) {
           const data = await res.json();
           alert(data.error || "Failed to delete stage.");
@@ -1260,8 +1266,14 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDragEnd = async (result) => {
-    if (!result.destination) return;
+  const [stageOrderBackup, setStageOrderBackup] = useState(null);
+
+  const handleDragEnd = (result) => {
+    if (!result.destination || result.source.index === result.destination.index) return;
+
+    if (!stageOrderBackup) {
+      setStageOrderBackup(blueprint.stages);
+    }
 
     const items = Array.from(blueprint.stages);
     const [reorderedItem] = items.splice(result.source.index, 1);
@@ -1272,22 +1284,35 @@ export default function SettingsPage() {
       orderIndex: index
     }));
 
-    // Optimistic UI update
     setBlueprint({ ...blueprint, stages: updatedItems });
+  };
 
-    // API Call
+  const handleSaveStageOrder = async () => {
     try {
       const token = await getAuthToken();
-      await fetch('/api/stages/reorder', {
+      const res = await fetch('/api/stages/reorder', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
-          updates: updatedItems.map(s => ({ id: s.id, orderIndex: s.orderIndex }))
+          updates: (blueprint?.stages || []).map(s => ({ id: s.id, orderIndex: s.orderIndex }))
         })
       });
+      if (res.ok) {
+        setStageOrderBackup(null);
+        toast.success('Stage order saved');
+      } else {
+        toast.error('Failed to save stage order');
+      }
     } catch (err) {
       console.error(err);
-      fetchBlueprint(); // rollback
+      toast.error('Failed to save stage order');
+    }
+  };
+
+  const handleDiscardStageOrder = () => {
+    if (stageOrderBackup) {
+      setBlueprint(prev => ({ ...prev, stages: stageOrderBackup }));
+      setStageOrderBackup(null);
     }
   };
 
@@ -3189,7 +3214,15 @@ export default function SettingsPage() {
                       <div style={{ marginBottom: '2rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                           <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Visual Blueprint Canvas</h2>
-                          <button className="btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.9rem' }} onClick={() => setIsAddingStage(!isAddingStage)}>
+                          <button className="btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.9rem' }} onClick={() => {
+                            if (!isAddingStage) {
+                              const palette = ['#2563eb', '#d97706', '#059669', '#db2777', '#7c3aed', '#dc2626', '#0891b2', '#4f46e5', '#ea580c', '#0d9488', '#65a30d', '#475569'];
+                              const used = new Set((blueprint?.stages || []).map(s => (s.color || '').toLowerCase()));
+                              const nextColor = palette.find(c => !used.has(c)) || palette[(blueprint?.stages?.length || 0) % palette.length];
+                              setNewStage(prev => ({ ...prev, color: nextColor }));
+                            }
+                            setIsAddingStage(!isAddingStage);
+                          }}>
                             {isAddingStage ? 'Cancel' : '+ Add Stage'}
                           </button>
                         </div>
@@ -3197,17 +3230,6 @@ export default function SettingsPage() {
                         {isAddingStage && (
                           <div style={{ display: 'flex', gap: '1rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', marginBottom: '1.5rem', border: '1px solid #e2e8f0', alignItems: 'center' }}>
                             <input required type="text" placeholder="Stage Name" className="form-input bg-white" style={{ flex: 1, margin: 0 }} value={newStage.name} onChange={e => setNewStage({ ...newStage, name: e.target.value })} />
-                            <select className="form-input bg-white" style={{ width: '150px', margin: 0 }} value={newStage.color} onChange={e => setNewStage({ ...newStage, color: e.target.value })}>
-                              <option value="#f5d96bff">Yellow</option>
-                              <option value="#6aacfcff">Blue</option>
-                              <option value="#64f296ff">Green</option>
-                              <option value="#f676bfff">Pink</option>
-                              <option value="#e5e7eb">Gray</option>
-                              <option value="#8fa2edff">Indigo</option>
-                              <option value="#f53030ff">Red</option>
-                              <option value="#f975bdff">Rose</option>
-                              <option value="#80fbe2ff">Teal</option>
-                            </select>
                             <button className="btn-primary" onClick={handleAddStage}>Save Stage</button>
                           </div>
                         )}
@@ -3222,6 +3244,11 @@ export default function SettingsPage() {
                               onEdgesChange={onEdgesChange}
                               nodeTypes={nodeTypes}
                               fitView
+                              translateExtent={[[-200, -200], [1600, 1000]]}
+                              minZoom={0.4}
+                              maxZoom={1.5}
+                              proOptions={{ hideAttribution: true }}
+                              defaultEdgeOptions={{ markerEnd: { type: MarkerType.ArrowClosed, color: '#6366f1' }, style: { strokeWidth: 2 } }}
                               onNodeClick={onNodeClick}
                               onEdgeClick={onEdgeClick}
                               onConnect={onConnect}
@@ -3231,7 +3258,112 @@ export default function SettingsPage() {
                             </ReactFlow>
                           </div>
 
-                          {/* RIGHTSIDE: PROPERTIES PANEL */}
+                          {/* RIGHTSIDE: STAGE MANAGER (default) OR PROPERTIES PANEL */}
+                          {!selectedCanvasItem && (
+                            <div style={{ width: '350px', backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', overflowY: 'auto' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e2e8f0' }}>
+                                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600, color: '#0f172a' }}>1. Stage Manager</h3>
+                              </div>
+                              <DragDropContext onDragEnd={handleDragEnd}>
+                                <Droppable droppableId="stages">
+                                  {(provided) => (
+                                    <div {...provided.droppableProps} ref={provided.innerRef}>
+                                      {blueprint.stages.map((stage, index) => (
+                                        <Draggable key={stage.id} draggableId={stage.id} index={index}>
+                                          {(provided) => (
+                                            <div
+                                              ref={provided.innerRef}
+                                              {...provided.draggableProps}
+                                              {...provided.dragHandleProps}
+                                              style={{
+                                                padding: '0.85rem 1rem', border: '1px solid #e2e8f0', borderRadius: '8px',
+                                                marginBottom: '0.5rem', background: 'white', display: 'flex',
+                                                justifyContent: 'space-between', alignItems: 'center',
+                                                ...provided.draggableProps.style
+                                              }}
+                                            >
+                                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', opacity: stage.isActive === false ? 0.5 : 1, flex: 1, minWidth: 0 }}>
+                                                <div style={{ cursor: 'grab', color: '#cbd5e1' }}>⋮⋮</div>
+                                                <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: stage.color, flexShrink: 0 }}></div>
+                                                {editingStage?.id === stage.id ? (
+                                                  <input
+                                                    autoFocus
+                                                    type="text"
+                                                    maxLength={50}
+                                                    value={editingStage.name}
+                                                    onChange={(e) => setEditingStage({ ...editingStage, name: e.target.value })}
+                                                    style={{ fontSize: '0.9rem', fontWeight: 500, padding: '0.2rem 0.5rem', border: '1px solid #6366f1', borderRadius: '6px', outline: 'none', width: '100%' }}
+                                                  />
+                                                ) : (
+                                                  <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{stage.name}</span>
+                                                )}
+                                              </div>
+                                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                                <button
+                                                  type="button"
+                                                  title="Rename stage"
+                                                  onClick={(e) => { e.stopPropagation(); setEditingStage({ id: stage.id, name: stage.name }); }}
+                                                  style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.85rem', padding: '0.1rem 0.25rem' }}
+                                                >
+                                                  ✎
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  title={stage.isActive === false ? 'Activate stage' : 'Deactivate stage'}
+                                                  onClick={async (e) => {
+                                                    e.stopPropagation();
+                                                    const nextActive = stage.isActive === false;
+                                                    const token = await getAuthToken();
+                                                    const res = await fetch('/api/stages', {
+                                                      method: 'PATCH',
+                                                      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                                                      body: JSON.stringify({ id: stage.id, isActive: nextActive })
+                                                    });
+                                                    const data = await res.json().catch(() => ({}));
+                                                    if (res.status === 409 && data.requiresMove) {
+                                                      const activeOthers = (blueprint?.stages || []).filter(s => s.id !== stage.id && s.isActive !== false);
+                                                      if (activeOthers.length > 0) {
+                                                        setDeactivateStageModal({ stage, moveToStageId: activeOthers[0].id });
+                                                      } else {
+                                                        toast.error(data.error || 'At least one active stage is required.');
+                                                      }
+                                                      return;
+                                                    }
+                                                    if (res.ok) {
+                                                      setBlueprint(prev => ({
+                                                        ...prev,
+                                                        stages: prev.stages.map(s => s.id === stage.id ? { ...s, isActive: nextActive } : s)
+                                                      }));
+                                                      toast.success(nextActive ? 'Stage activated' : 'Stage deactivated');
+                                                    } else {
+                                                      toast.error(data.error || 'Failed to update stage');
+                                                    }
+                                                  }}
+                                                  style={{
+                                                    width: '32px', height: '18px', borderRadius: '999px', border: 'none', cursor: 'pointer',
+                                                    backgroundColor: stage.isActive === false ? '#cbd5e1' : '#10b981',
+                                                    position: 'relative', transition: 'background-color 0.2s'
+                                                  }}
+                                                >
+                                                  <span style={{
+                                                    position: 'absolute', top: '2px',
+                                                    left: stage.isActive === false ? '2px' : '16px',
+                                                    width: '14px', height: '14px', borderRadius: '50%', backgroundColor: 'white', transition: 'left 0.2s'
+                                                  }} />
+                                                </button>
+                                                <button onClick={() => handleDeleteStage(stage.id)} style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
+                                              </div>
+                                            </div>
+                                          )}
+                                        </Draggable>
+                                      ))}
+                                      {provided.placeholder}
+                                    </div>
+                                  )}
+                                </Droppable>
+                              </DragDropContext>
+                            </div>
+                          )}
                           {selectedCanvasItem && (
                             <div style={{ width: '350px', backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', overflowY: 'auto' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '1px solid #e2e8f0' }}>
@@ -3442,49 +3574,7 @@ export default function SettingsPage() {
                       </div>
 
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-
-                        {/* STAGE MANAGER (Drag & Drop) */}
-                        <div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                            <h3 style={{ fontSize: '1.125rem', fontWeight: 600 }}>1. Stage Manager</h3>
-                          </div>
-
-
-                          <DragDropContext onDragEnd={handleDragEnd}>
-                            <Droppable droppableId="stages">
-                              {(provided) => (
-                                <div {...provided.droppableProps} ref={provided.innerRef}>
-                                  {blueprint.stages.map((stage, index) => (
-                                    <Draggable key={stage.id} draggableId={stage.id} index={index}>
-                                      {(provided) => (
-                                        <div
-                                          ref={provided.innerRef}
-                                          {...provided.draggableProps}
-                                          {...provided.dragHandleProps}
-                                          style={{
-                                            padding: '1rem', border: '1px solid #e2e8f0', borderRadius: '8px',
-                                            marginBottom: '0.5rem', background: 'white', display: 'flex',
-                                            justifyContent: 'space-between', alignItems: 'center',
-                                            ...provided.draggableProps.style
-                                          }}
-                                        >
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                            <div style={{ cursor: 'grab', color: '#cbd5e1' }}>⋮⋮</div>
-                                            <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: stage.color }}></div>
-                                            <span style={{ fontWeight: 500 }}>{stage.name}</span>
-                                          </div>
-                                          <button onClick={() => handleDeleteStage(stage.id)} style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
-                                        </div>
-                                      )}
-                                    </Draggable>
-                                  ))}
-                                  {provided.placeholder}
-                                </div>
-                              )}
-                            </Droppable>
-                          </DragDropContext>
-                        </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '2rem' }}>
 
                         {/* RULES MANAGER */}
                         <div>
@@ -7058,6 +7148,121 @@ export default function SettingsPage() {
           </div>
         );
       })()}
+
+      {deactivateStageModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'white', borderRadius: '12px', padding: '1.5rem', width: '100%', maxWidth: '420px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+            <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
+              Deactivate "{deactivateStageModal.stage.name}"?
+            </h3>
+            <p style={{ margin: '0 0 1rem 0', fontSize: '0.875rem', color: '#64748b' }}>
+              Any existing records in this stage will be moved to the selected active stage:
+            </p>
+            <select
+              className="form-input"
+              style={{ width: '100%', marginBottom: '1.25rem' }}
+              value={deactivateStageModal.moveToStageId}
+              onChange={(e) => setDeactivateStageModal(prev => ({ ...prev, moveToStageId: e.target.value }))}
+            >
+              {(blueprint?.stages || [])
+                .filter(s => s.id !== deactivateStageModal.stage.id && s.isActive !== false)
+                .map(s => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+            </select>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <button
+                type="button"
+                onClick={() => setDeactivateStageModal(null)}
+                style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: 'white', color: '#475569', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={async () => {
+                  const { stage, moveToStageId } = deactivateStageModal;
+                  const token = await getAuthToken();
+                  const res = await fetch('/api/stages', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ id: stage.id, isActive: false, moveToStageId })
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (res.ok) {
+                    setBlueprint(prev => ({
+                      ...prev,
+                      stages: prev.stages.map(s => s.id === stage.id ? { ...s, isActive: false } : s)
+                    }));
+                    toast.success('Stage deactivated and records moved');
+                    setDeactivateStageModal(null);
+                  } else {
+                    toast.error(data.error || 'Failed to deactivate stage');
+                  }
+                }}
+              >
+                Move & Deactivate
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(stageOrderBackup || editingStage) && (
+        <div style={{
+          position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)',
+          zIndex: 999, background: '#0f172a', color: 'white', padding: '0.65rem 1.25rem',
+          borderRadius: '999px', boxShadow: '0 10px 25px rgba(15,23,42,0.25)',
+          display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.875rem', fontWeight: 500
+        }}>
+          <span>{editingStage ? 'Unsaved stage name change' : 'Unsaved stage order changes'}</span>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (editingStage) setEditingStage(null);
+                if (stageOrderBackup) handleDiscardStageOrder();
+              }}
+              style={{ padding: '0.35rem 0.9rem', borderRadius: '999px', border: '1px solid #475569', background: 'transparent', color: '#e2e8f0', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (editingStage) {
+                  const trimmed = editingStage.name.trim();
+                  if (!trimmed) { toast.error('Stage name cannot be empty.'); return; }
+                  const token = await getAuthToken();
+                  const res = await fetch('/api/stages', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ id: editingStage.id, name: trimmed })
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (res.ok) {
+                    setBlueprint(prev => ({
+                      ...prev,
+                      stages: prev.stages.map(s => s.id === editingStage.id ? { ...s, name: trimmed } : s)
+                    }));
+                    setEditingStage(null);
+                    toast.success('Stage renamed');
+                  } else {
+                    toast.error(data.error || 'Failed to rename stage');
+                  }
+                }
+                if (stageOrderBackup) {
+                  await handleSaveStageOrder();
+                }
+              }}
+              style={{ padding: '0.35rem 1rem', borderRadius: '999px', border: 'none', background: '#10b981', color: 'white', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      )}
 
     </>
   );

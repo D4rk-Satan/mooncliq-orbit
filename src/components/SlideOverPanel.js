@@ -298,6 +298,12 @@ export default function SlideOverPanel({ isOpen, onClose, lead, blueprint, tags 
 
 
   const availableTransitions = blueprint.transitions.filter(t => {
+    // Hide transitions pointing to an inactive stage
+    const destStage = blueprint?.stages?.find(s => s.id === t.toStageId);
+    if (destStage && destStage.isActive === false) {
+      return false;
+    }
+
     // 0. Permission Check
     if (currentUser && !currentUser.profile?.canAccessSettings && !currentUser.profile?.permissions?.[blueprint.moduleType]?.edit) {
       return false;

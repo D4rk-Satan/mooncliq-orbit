@@ -354,7 +354,7 @@ export default function DynamicModuleView({
   const renderKanbanView = () => {
     if (!blueprint?.stages) return null;
     const isFilterActive = searchQuery !== "" || activeFilters.length > 0;
-    const columns = blueprint.stages.map(stage => {
+    const columns = blueprint.stages.filter(s => s.isActive !== false).map(stage => {
       const columnRecords = filteredRecords.filter(r => r.stageId === stage.id);
       return { stage, records: columnRecords, isCollapsed: isFilterActive && columnRecords.length === 0 };
     });

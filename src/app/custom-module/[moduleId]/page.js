@@ -305,7 +305,7 @@ export default function CustomModulePage() {
           const toStageId = (typeof b === 'string' && b !== recordId) ? b : (typeof a === 'string' && a !== recordId ? a : null);
           const customDataUpdates = (c && typeof c === 'object') ? c : (b && typeof b === 'object' ? b : {});
           if (!recordId || !toStageId) return;
-          await handleUpdateRecord({ id: recordId, stageId: toStageId, ...customDataUpdates });
+          await handleUpdateRecord({ ...customDataUpdates, id: recordId, stageId: toStageId });
         }}
         tags={tags}
         hasNext={hasNext}

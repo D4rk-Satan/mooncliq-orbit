@@ -140,6 +140,7 @@ model Stage {
   requiredFields      String[]
   color               String?
   isSystem            Boolean        @default(false)
+  isActive            Boolean        @default(true)
   accounts            Account[]
   deals               Deal[]
   leads               Lead[]
