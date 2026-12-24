@@ -191,6 +191,15 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "System-locked stages cannot be deleted." }, { status: 403 });
     }
 
+    if (stageToDelete.isActive !== false) {
+      const activeCount = await prisma.stage.count({
+        where: { blueprintId: stageToDelete.blueprintId, isActive: true }
+      });
+      if (activeCount <= 1) {
+        return NextResponse.json({ error: "At least one active stage is required." }, { status: 400 });
+      }
+    }
+
 
     // Check if there are leads in this stage before deleting
     const leadsInStage = await prisma.lead.count({

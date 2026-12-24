@@ -1117,9 +1117,10 @@ export default function SettingsPage() {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (!res.ok) {
-          const data = await res.json();
-          alert(data.error || "Failed to delete stage.");
+          const data = await res.json().catch(() => ({}));
+          toast.error(data.error || "Failed to delete stage.");
         } else {
+          toast.success("Stage deleted");
           fetchBlueprint();
         }
       } catch (err) {
@@ -2305,7 +2306,7 @@ export default function SettingsPage() {
                             activeFeature === 'blueprint' ? 'Blueprint Engine' :
                               'Select Module'
                       )}
-                      {currentView === 'blueprint' && `Blueprint: ${selectedModule}`}
+                      {currentView === 'blueprint' && `Blueprint: ${customModules.find(m => m.id === selectedModule)?.name || selectedModule}`}
                       {currentView === 'blueprint-list' && "Blueprints"}
                       {currentView === 'fields' && "Modules and Fields"}
                       {currentView === 'tags' && `Tag Definitions: ${selectedModule}`}
@@ -3267,13 +3268,13 @@ export default function SettingsPage() {
                                 <button
                                   type="button"
                                   className="btn-primary"
-                                  onClick={() => {
+                                  onClick={(e) => {
                                     const trimmed = (newStage.name || '').trim();
                                     if (!trimmed) { toast.error('Stage name cannot be empty.'); return; }
                                     if (trimmed.length > 25) { toast.error('Stage name must be 25 characters or less.'); return; }
                                     const dup = (blueprint?.stages || []).some(s => s.name.toLowerCase() === trimmed.toLowerCase());
                                     if (dup) { toast.error('A stage with this name already exists.'); return; }
-                                    handleAddStage();
+                                    handleAddStage(e);
                                   }}
                                 >
                                   Save Stage
@@ -7015,9 +7016,20 @@ export default function SettingsPage() {
                         })
                       });
                       if (res.ok) {
-                        alert("Blueprint Created Successfully!");
+                        const createdBp = await res.json();
+                        toast.success("Blueprint Created Successfully!");
                         setCreateBlueprintModal({ isOpen: false, name: '', module: 'Lead', targetField: 'Lead Status' });
                         fetchBlueprintsList();
+                        if (createdBp?.id) {
+                          setSelectedModule(createdBp.moduleType);
+                          setBlueprint({
+                            ...createdBp,
+                            stages: createdBp.stages || [],
+                            transitions: createdBp.transitions || [],
+                            fields: createdBp.fields || []
+                          });
+                          setCurrentView('blueprint');
+                        }
                       } else {
                         alert("Error creating blueprint");
                       }
