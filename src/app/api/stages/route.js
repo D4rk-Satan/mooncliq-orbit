@@ -9,7 +9,15 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const data = await request.json();
-    const { name, color, blueprintId } = data;
+    const { color, blueprintId } = data;
+    const name = (data.name || '').trim();
+
+    if (!name) {
+      return NextResponse.json({ error: 'Stage name cannot be empty.' }, { status: 400 });
+    }
+    if (name.length > 50) {
+      return NextResponse.json({ error: 'Stage name must be 50 characters or less.' }, { status: 400 });
+    }
 
     const bp = await prisma.blueprint.findFirst({
       where: { id: blueprintId, organizationId: session.organizationId },
@@ -17,6 +25,14 @@ export async function POST(request) {
     });
     if (!bp) {
       return NextResponse.json({ error: 'Blueprint not found' }, { status: 404 });
+    }
+
+    const duplicate = await prisma.stage.findFirst({
+      where: { blueprintId, name: { equals: name, mode: 'insensitive' } },
+      select: { id: true }
+    });
+    if (duplicate) {
+      return NextResponse.json({ error: 'A stage with this name already exists.' }, { status: 400 });
     }
 
     // Get the highest orderIndex to append at the end

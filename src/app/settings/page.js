@@ -256,7 +256,18 @@ export default function SettingsPage() {
         initialNodes.push({ id: stage.id, type: 'stage', data: { label: stage.name, color: stage.color, ...stage } });
       });
 
-      blueprint.transitions.forEach(rule => {
+      const edgePalette = [
+        { bg: '#eff6ff', border: '#3b82f6', text: '#1d4ed8' },
+        { bg: '#fef3c7', border: '#d97706', text: '#b45309' },
+        { bg: '#ecfdf5', border: '#10b981', text: '#047857' },
+        { bg: '#fdf2f8', border: '#ec4899', text: '#be185d' },
+        { bg: '#f5f3ff', border: '#8b5cf6', text: '#6d28d9' },
+        { bg: '#ecfeff', border: '#06b6d4', text: '#0e7490' },
+        { bg: '#fff7ed', border: '#f97316', text: '#c2410c' }
+      ];
+
+      blueprint.transitions.forEach((rule, ruleIdx) => {
+        const c = edgePalette[ruleIdx % edgePalette.length];
         if (rule.fromStages && rule.fromStages.length > 0) {
           rule.fromStages.forEach(fromStage => {
             initialEdges.push({
@@ -265,7 +276,11 @@ export default function SettingsPage() {
               target: rule.toStageId,
               label: rule.name || 'Rule',
               data: { ruleId: rule.id }, // Asli ID yahan chupa di
-              style: { stroke: '#94a3b8', strokeWidth: 2 }, animated: true
+              style: { stroke: c.border, strokeWidth: 2 },
+              labelStyle: { fill: c.text, fontWeight: 500, fontSize: 11 },
+              labelBgStyle: { fill: c.bg, stroke: c.border, strokeWidth: 1.2 },
+              markerEnd: { type: MarkerType.ArrowClosed, color: c.border },
+              animated: true
             });
           });
         }
@@ -3228,9 +3243,43 @@ export default function SettingsPage() {
                         </div>
 
                         {isAddingStage && (
-                          <div style={{ display: 'flex', gap: '1rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', marginBottom: '1.5rem', border: '1px solid #e2e8f0', alignItems: 'center' }}>
-                            <input required type="text" placeholder="Stage Name" className="form-input bg-white" style={{ flex: 1, margin: 0 }} value={newStage.name} onChange={e => setNewStage({ ...newStage, name: e.target.value })} />
-                            <button className="btn-primary" onClick={handleAddStage}>Save Stage</button>
+                          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+                            <div style={{ background: 'white', borderRadius: '12px', padding: '1.5rem', width: '100%', maxWidth: '400px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+                              <h3 style={{ margin: '0 0 0.75rem 0', fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Add New Stage</h3>
+                              <input
+                                autoFocus
+                                type="text"
+                                maxLength={50}
+                                placeholder="Enter stage name"
+                                className="form-input bg-white"
+                                style={{ width: '100%', marginBottom: '1.25rem' }}
+                                value={newStage.name}
+                                onChange={e => setNewStage({ ...newStage, name: e.target.value })}
+                              />
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => { setIsAddingStage(false); setNewStage(prev => ({ ...prev, name: '' })); }}
+                                  style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: 'white', color: '#475569', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-primary"
+                                  onClick={() => {
+                                    const trimmed = (newStage.name || '').trim();
+                                    if (!trimmed) { toast.error('Stage name cannot be empty.'); return; }
+                                    if (trimmed.length > 25) { toast.error('Stage name must be 25 characters or less.'); return; }
+                                    const dup = (blueprint?.stages || []).some(s => s.name.toLowerCase() === trimmed.toLowerCase());
+                                    if (dup) { toast.error('A stage with this name already exists.'); return; }
+                                    handleAddStage();
+                                  }}
+                                >
+                                  Save Stage
+                                </button>
+                              </div>
+                            </div>
                           </div>
                         )}
 
@@ -3248,7 +3297,14 @@ export default function SettingsPage() {
                               minZoom={0.4}
                               maxZoom={1.5}
                               proOptions={{ hideAttribution: true }}
-                              defaultEdgeOptions={{ markerEnd: { type: MarkerType.ArrowClosed, color: '#6366f1' }, style: { strokeWidth: 2 } }}
+                              defaultEdgeOptions={{
+                                markerEnd: { type: MarkerType.ArrowClosed, color: '#6366f1' },
+                                style: { strokeWidth: 2, stroke: '#94a3b8' },
+                                labelStyle: { fill: '#1e293b', fontWeight: 500, fontSize: 11 },
+                                labelBgStyle: { fill: '#eef2ff', stroke: '#818cf8', strokeWidth: 1.2 },
+                                labelBgPadding: [10, 5],
+                                labelBgBorderRadius: 10
+                              }}
                               onNodeClick={onNodeClick}
                               onEdgeClick={onEdgeClick}
                               onConnect={onConnect}
