@@ -146,7 +146,7 @@ export default function AccountIntakeForm({ isOpen, onClose, onSave }) {
             <p className="text-muted mt-2">Fetching Blueprint from Database</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+          <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
             <div className="slide-header" style={{ flexShrink: 0, backgroundColor: 'var(--card-bg)', zIndex: 10 }}>
               <div>
                 <span className="slide-eyebrow">NEW {blueprint?.moduleType?.toUpperCase() || 'ACCOUNT'}</span>

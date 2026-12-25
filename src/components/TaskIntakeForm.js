@@ -344,7 +344,7 @@ export default function TaskIntakeForm({ blueprint, isOpen, onClose, onSave, tas
             <p className="text-muted mt-2">Fetching Blueprint from Database</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+          <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
             <div className="slide-header">
               <div>
                 <span className="slide-eyebrow">NEW {localBlueprint?.moduleType?.toUpperCase() || 'TASK'}</span>

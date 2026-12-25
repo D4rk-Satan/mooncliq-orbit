@@ -253,6 +253,17 @@ const PhoneInput = ({ field, value, onChange, onBlur }) => {
 
 
 // Renders a simple text input
+const toProperCase = (str) =>
+  String(str || '')
+    .split('\n')
+    .map((line) =>
+      line
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/\b\w+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    )
+    .join('\n');
+
 const TextInput = ({ field, value, onChange, onBlur }) => {
   // Field type ke hisaab se HTML input type decide karo
   let inputType = 'text';
@@ -278,7 +289,13 @@ const TextInput = ({ field, value, onChange, onBlur }) => {
         name={field.name}
         required={field.isRequired}
         value={value || ''}
-        onBlur={onBlur}
+        onBlur={(e) => {
+          if (inputType === 'text' && e.target.value) {
+            const formatted = toProperCase(e.target.value);
+            if (formatted !== e.target.value) onChange(field.name, formatted);
+          }
+          onBlur?.(e);
+        }}
         onChange={(e) => {
           let val = e.target.value;
           if (isPhone) {
@@ -286,10 +303,15 @@ const TextInput = ({ field, value, onChange, onBlur }) => {
           }
           onChange(field.name, val);
         }}
-        maxLength={isPhone ? 10 : undefined}
+        maxLength={isPhone ? 10 : 255}
         className="form-input"
         placeholder={isPhone ? "10-digit number" : `Enter ${field.label.toLowerCase()}`}
       />
+      {!isPhone && (value || '').length >= 200 && (
+        <div style={{ textAlign: 'right', fontSize: '0.72rem', color: (value || '').length >= 255 ? '#ef4444' : '#64748b', marginTop: '0.2rem' }}>
+          {(value || '').length} / 255
+        </div>
+      )}
     </div>
   );
 };
@@ -689,6 +711,12 @@ const SelectInput = ({ field, value, onChange }) => (
       required={field.isRequired}
       value={value || ''}
       onChange={(e) => onChange(field.name, e.target.value)}
+      onBlur={(e) => {
+        if (e.target.value) {
+          const formatted = toProperCase(e.target.value);
+          if (formatted !== e.target.value) onChange(field.name, formatted);
+        }
+      }}
       className="form-input bg-white"
     >
       <option value="" disabled>Select {field.label}</option>
@@ -766,10 +794,22 @@ const TextareaInput = ({ field, value, onChange }) => (
       required={field.isRequired}
       value={value || ''}
       onChange={(e) => onChange(field.name, e.target.value)}
+      onBlur={(e) => {
+        if (e.target.value) {
+          const formatted = toProperCase(e.target.value);
+          if (formatted !== e.target.value) onChange(field.name, formatted);
+        }
+      }}
+      maxLength={5000}
       className="form-input"
       placeholder={`Enter ${field.label.toLowerCase()}`}
       rows={3}
     />
+    {(value || '').length >= 4000 && (
+      <div style={{ textAlign: 'right', fontSize: '0.72rem', color: (value || '').length >= 5000 ? '#ef4444' : '#64748b', marginTop: '0.2rem' }}>
+        {(value || '').length} / 5000
+      </div>
+    )}
   </div>
 );
 
